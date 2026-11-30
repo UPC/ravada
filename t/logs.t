@@ -23,7 +23,7 @@ our $LOCAL_TZ = DateTime::TimeZone->new(name => 'local');
 
 sub test_log_inactive($vm) {
     my $dom = create_domain($vm);
-    my $req = Ravada::Request->refresh_vms();
+    my $req = Ravada::Request->refresh_vms(uid => user_admin->id);
     wait_request($req);
 
     my $sth = connector->dbh->prepare("SELECT * FROM log_active_domains");
@@ -38,7 +38,7 @@ sub test_log_inactive($vm) {
 sub test_log_active($vm, $dom) {
     $dom->start(user_admin);
     sleep 1;
-    my $req = Ravada::Request->refresh_vms(_force => 1);
+    my $req = Ravada::Request->refresh_vms(_force => 1, uid => user_admin->id);
     wait_request($req);
 
     my $sth = connector->dbh->prepare("SELECT * FROM log_active_domains"

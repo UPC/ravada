@@ -35,6 +35,7 @@ require Exporter;
 create_domain
     create_domain_v2 create_base
     import_domain
+    clone
     test_chain_prerouting
     find_ip_rule
     search_id_iso
@@ -87,6 +88,7 @@ create_domain
     mojo_request
     mojo_request_url
     mojo_request_url_post
+    mojo_clone_and_base
 
     create_group
     remove_old_user
@@ -377,8 +379,26 @@ sub create_domain_v2(%args) {
     $arg_create{swap} = 1024 * 1024 if $swap;
 
     my $domain;
-    eval { $domain = $vm->create_domain(%arg_create) };
-    is(''.$@, '',Dumper(\%arg_create)) or exit;
+    if ($>) {
+        $arg_create{start} = delete $arg_create{active};
+        my $req = Ravada::Request->create_domain(
+            %arg_create
+            ,vm => $vm->type
+        );
+        wait_request();
+        for ( 1 .. 60 ) {
+            die $req->error if $req->status eq 'done' && $req->error;
+            if ($vm->readonly) {
+                $domain = $RVD_FRONT->search_domain($name);
+            } else {
+                $domain = $RVD_BACK->search_domain($name);
+            }
+            last if $domain;
+        }
+    } else {
+        eval { $domain = $vm->create_domain(%arg_create) };
+        is(''.$@, '',Dumper(\%arg_create)) or exit;
+    }
 
     Ravada::Request->add_hardware(
         uid => $user->id
@@ -1146,13 +1166,13 @@ sub mojo_clean_nodes($t) {
     }
 }
 
-sub mojo_request($t, $req_name, $args, $wait=1) {
+sub mojo_request($t, $req_name, $args, $wait=1, $check_error=1) {
     $t->post_ok("/request/$req_name/" => json => $args);
     like($t->tx->res->code(),qr/^(200|302)$/);
 
     my $response = $t->tx->res->json();
     ok(exists $response->{request}) or return;
-    wait_request(background => 1) if $wait;
+    wait_request(background => 1, check_error => $check_error) if $wait;
     return $response->{request};
 }
 
@@ -1196,6 +1216,57 @@ sub _wait_mojo_request($t, $url) {
 
 sub wait_mojo_request($t, $url) {
     _wait_mojo_request($t, $url);
+}
+
+sub clone($base, $uid) {
+    my $name = new_domain_name();
+    my $req = Ravada::Request->clone(
+               uid => $uid
+             ,name => $name
+        ,id_domain => $base->id
+    );
+    wait_request();
+    for ( 1 .. 60 ) {
+        die $req->error() if $req->status() eq 'done' && $req->error();
+        my $domain = rvd_front->search_domain($name);
+        return $domain if $domain;
+        return if $req->status() eq 'done';
+    }
+}
+
+sub mojo_clone_and_base($vm_name, $t) {
+    mojo_check_login($t);
+    my ($base,$base1);
+    if ($vm_name eq 'KVM') {
+        $base = rvd_front->search_domain($BASE_NAME);
+        die "Error: test base $BASE_NAME not found" if !$base;
+    } else {
+        $base = create_domain_v2(vm_name => $vm_name, name => new_domain_name());
+    }
+    confess if !defined $base;
+
+    {
+        my $name = new_domain_name()."-".$vm_name."-$$";
+        mojo_request_url_post($t,"/machine/copy",{id_base => $base->id, new_name => $name, copy_ram => 0.128, copy_number => 1});
+
+        for ( 1 .. 90 ) {
+            $base1 = rvd_front->search_domain($name);
+            last if $base1;
+            wait_request();
+        }
+        ok($base1, "Expecting domain $name created") or exit;
+        mojo_request($t,"spinoff",{id_domain => $base1->id});
+    }
+
+    mojo_check_login($t);
+    mojo_request_url($t , "/machine/prepare/".$base1->id.".json");
+    for ( 1 .. 5 ) {
+        my $base2 = Ravada::Front::Domain->open($base1->id);
+        last if $base2->is_base;
+        sleep 1;
+        wait_request();
+    }
+    return $base1;
 }
 
 sub _activate_storage_pools($vm) {

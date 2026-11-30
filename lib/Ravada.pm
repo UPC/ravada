@@ -1050,13 +1050,6 @@ sub _update_isos {
 }
 
 sub _cmd_update_iso_urls($self, $request) {
-
-    my $uid = $request->args('uid');
-    my $user = Ravada::Auth::SQL->search_by_id($uid);
-
-    die "Error: ".$user->name." not authorized\n"
-    unless $user->is_admin;
-
     $self->_update_isos();
 }
 
@@ -4485,6 +4478,51 @@ sub _stop_refresh($self) {
     }
 }
 
+sub _check_privileged_requests($self, $request) {
+    my %admin= map { $_ => 1 }
+    qw(
+        change_owner
+        check_storage
+        cleanup
+        cmd_cleanup
+        connect_node
+        copy_screenshot
+        discover
+        domain_autostart
+        list_unused_volumes
+        manage_pools
+        move_volume
+        rebase
+        refresh_vms
+        refresh_storage
+        remove_files
+        remove_clones
+        shutdown_node
+        start_clones
+        start_node
+        spinoff
+        update_iso_urls
+        );
+
+    my %oper = map { $_ => 1 } qw(  );
+    my $command = $request->command;
+
+    return 1 if !$admin{$command};
+
+    if ( !$request->defined_arg('uid') ) {
+        $request->_status_error('done',"Error: missing user id");
+        return 0;
+    }
+    my $user = Ravada::Auth::SQL->search_by_id($request->args('uid'));
+    if (!$user || !$user->is_admin ) {
+        my $user_name = $request->args('uid');
+        $user_name = $user->name if defined $user;
+        $request->_status_error('done',"Error: user $user_name not authorized");
+        return 0;
+    }
+    return 1;
+}
+
 sub _execute {
     my $self = shift;
     my $request = shift;
@@ -4495,6 +4533,9 @@ sub _execute {
     if (!$sub) {
         $request->error("Unknown command ".$request->command);
         $request->status('done');
+        return;
+    }
+    if ( !$self->_check_privileged_requests($request) ) {
         return;
     }
 
@@ -4626,11 +4667,6 @@ sub _cmd_manage_pools($self, $request) {
     my @domains;
     my $id_domain = $request->defined_arg('id_domain');
     my $uid = $request->defined_arg('uid');
-    if (!$uid) {
-        $uid = Ravada::Utils::user_daemon->id;
-        $request->arg( uid => $uid );
-    }
-    confess if !defined $uid;
     if ($id_domain) {
         my $domain = Ravada::Domain->open($id_domain)
             or die "Error: missing domain ".$id_domain;
@@ -4958,18 +4994,12 @@ sub _cmd_remove {
 
 sub _cmd_remove_clones($self, $request) {
 
-    my $uid = $request->args('uid');
-    my $user = Ravada::Auth::SQL->search_by_id($uid);
-
     my $id_domain = $request->args('id_domain');
-
-    die "Error: user ".$user->name." not authorized to remove clones"
-    unless $user->is_admin();
 
     my $domain = Ravada::Front::Domain->open($id_domain);
     for my $clone ( $domain->clones ) {
         Ravada::Request->remove_domain(
-            uid => $uid
+            uid => $request->args('uid')
             ,name => $clone->{name}
         );
     }
@@ -5273,18 +5303,13 @@ sub _cmd_dettach($self, $request) {
     my $domain = Ravada::Domain->open($request->id_domain);
 
     my $user = Ravada::Auth::SQL->search_by_id($request->args('uid'));
-    die "Error: ".$user->name." not authorized to dettach domain"
-        if !$user->is_admin;
 
     $domain->dettach($user);
 }
 
 sub _cmd_rebase($self, $request) {
     my $domain = Ravada::Domain->open($request->id_domain);
-
     my $user = Ravada::Auth::SQL->search_by_id($request->args('uid'));
-    die "Error: ".$user->name." not authorized to dettach domain"
-        if !$user->is_admin;
 
     if ($domain->is_active) {
         my $req_shutdown = Ravada::Request->shutdown_domain(uid => $user->id, id_domain => $domain->id, timeout => 120);
@@ -5311,9 +5336,6 @@ sub _cmd_start_clones {
     my $domain = $self->search_domain_by_id($id_domain);
     die "Unknown domain '$id_domain'\n" if !$domain;
 
-    my $uid = $request->args('uid');
-    my $user = Ravada::Auth::SQL->search_by_id($uid);
-
     my $sequential = $request->defined_arg('sequential');
 
     my $sth = $CONNECTOR->dbh->prepare(
@@ -5327,7 +5349,7 @@ sub _cmd_start_clones {
                 if $sequential && $id_req;
 
                 my $req = Ravada::Request->start_domain(
-                    uid => $uid
+                    uid => $request->args('uid')
                    ,id_domain => $id
                    ,remote_ip => $remote_ip
                    ,@after_request
@@ -5443,10 +5465,6 @@ sub _cmd_remove_base {
 sub _cmd_spinoff($self, $request) {
 
     my $id_domain = $request->id_domain or confess "Missing request id_domain";
-    my $uid = $request->args('uid')     or confess "Missing argument uid";
-
-    my $user = Ravada::Auth::SQL->search_by_id( $uid);
-
     my $domain = $self->search_domain_by_id($id_domain);
 
     die "Unknown domain id '$id_domain'\n" if !$domain;
@@ -5499,7 +5517,9 @@ sub _cmd_download {
         return;
     }
     my $device_cdrom = $vm->_iso_name($iso, $request, $verbose);
-    Ravada::Request->refresh_storage(id_vm => $vm->id);
+    Ravada::Request->refresh_storage(
+        uid => Ravada::Utils::user_daemon->id,
+        id_vm => $vm->id);
 }
 
 sub _cmd_add_hardware {
@@ -6018,7 +6038,6 @@ sub _cmd_refresh_machine_ports($self, $request) {
     $domain->refresh_ports($request);
     $domain->client_status(1) if $domain->is_active;
 }
-
 
 sub _cmd_change_owner($self, $request) {
     my $uid = $request->args('uid');
@@ -7353,8 +7372,6 @@ sub _cmd_import($self, $request) {
 
 sub _cmd_list_unused_volumes($self, $request) {
     my $user = Ravada::Auth::SQL->search_by_id($request->args('uid'));
-    die "Error: ".$user->name." not authorized to dettach domain"
-        if !$user->is_admin;
 
     my $vm;
     eval { $vm = Ravada::VM->open($request->args('id_vm')) };

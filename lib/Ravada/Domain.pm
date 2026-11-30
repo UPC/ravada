@@ -3230,6 +3230,8 @@ sub clone {
     my $user = delete $args{user}
         or confess "ERROR: Missing request user";
 
+    confess "Missing vm" if !$self->_vm;
+
     confess "ERROR: Clones can't be created in readonly mode"
         if $self->_vm->readonly();
 

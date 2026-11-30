@@ -290,12 +290,12 @@ sub do_start {
         exit if done_request();
 
         if ( time - $t_refresh > 60 ) {
-            Ravada::Request->cleanup();
+            Ravada::Request->cleanup(uid => Ravada::Utils::user_daemon->id);
             next if rand(5)>2;
 
-            Ravada::Request->refresh_vms();
-            Ravada::Request->enforce_limits();
-            Ravada::Request->manage_pools();
+            Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
+            Ravada::Request->enforce_limits(uid => Ravada::Utils::user_daemon->id);
+            Ravada::Request->manage_pools(uid => Ravada::Utils::user_daemon->id);
 
             $t_refresh = time;
         }
