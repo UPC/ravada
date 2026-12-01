@@ -5426,10 +5426,14 @@ sub _update_fields($c, $table, $arg) {
     return $c->render(json => { ok => 0, error => "Error: id=$id not found in $table" })
     if !keys %$old;
 
+    for my $field ( keys %$arg ) {
+        next if $field =~ /^_/;
+        return json_error($c,'access_denied',403) unless $field =~ /\A[a-z][a-z_]*\z/;
+    }
+
     my $error = '';
     for my $field ( keys %$arg ) {
         next if $field =~ /^_/;
-        return json_error($c,'access_denied',403) unless $field =~ /^[a-z]+$/;
 
         next if
         !defined $old->{$field} && !defined $arg->{$field}
