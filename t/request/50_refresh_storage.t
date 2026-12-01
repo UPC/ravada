@@ -55,7 +55,7 @@ sub test_request {
         $request = Ravada::Request->refresh_storage(@args);
     };
     is($@,'');
-    ok($request,"Expecting a request") or next;
+    ok($request,"Expecting a request") or return;
     rvd_back->_process_all_requests_dont_fork();
 
     is($request->status,'done');

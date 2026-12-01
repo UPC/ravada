@@ -342,7 +342,8 @@ sub test_exposed_port($vm) {
     is($req->error,'');
     is($base->is_base,1) or exit;
 
-    my $req_refresh = Ravada::Request->refresh_vms( _no_duplicate => 1);
+    my $req_refresh = Ravada::Request->refresh_vms( _no_duplicate => 1
+        , uid => user_admin->id);
     wait_request( debug => 0 ,skip => 'set_time' );
     is($req_refresh->status, 'done');
     is(scalar($base->clones), $n);
@@ -577,7 +578,7 @@ sub test_pool_with_volatiles($vm) {
         );
         wait_request(debug => 0);
         last if $req_shutdown || scalar($base->clones()) < $n;
-        Ravada::Request->enforce_limits();
+        Ravada::Request->enforce_limits(uid => Ravada::Utils::user_admin->id);
         wait_request(debug => 0);
         sleep 1;
     }

@@ -386,7 +386,7 @@ sub test_auto_shutdown_disconnected($vm, $grace=0) {
     is($req_shutdown->status,'requested') if $req_shutdown;
 
     $clone->start(user => user_admin, remote_ip => '1.2.3.4');
-    $req = Ravada::Request->cleanup();
+    $req = Ravada::Request->cleanup(uid => Ravada::Utils::user_daemon->id);
     rvd_back->_process_requests_dont_fork(undef,1);
     is($req->status,'done');
     is($req->error, '');

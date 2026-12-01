@@ -345,6 +345,7 @@ sub create_domain_v2(%args) {
     my $data = delete $args{data};
     my $options = delete $args{options};
     my $name = (delete $args{name} or new_domain_name());
+    my $mojo = delete $args{mojo};
 
     croak "Error: unknown arguments ".Dumper(\%args)
     if keys %args;
@@ -379,20 +380,16 @@ sub create_domain_v2(%args) {
     $arg_create{swap} = 1024 * 1024 if $swap;
 
     my $domain;
-    if ($>) {
+    if ($mojo) {
         $arg_create{start} = delete $arg_create{active};
         my $req = Ravada::Request->create_domain(
             %arg_create
             ,vm => $vm->type
         );
-        wait_request();
         for ( 1 .. 60 ) {
+            wait_request(debug => 0);
             die $req->error if $req->status eq 'done' && $req->error;
-            if ($vm->readonly) {
-                $domain = $RVD_FRONT->search_domain($name);
-            } else {
-                $domain = $RVD_BACK->search_domain($name);
-            }
+            $domain = $RVD_FRONT->search_domain($name);
             last if $domain;
         }
     } else {
@@ -1166,13 +1163,18 @@ sub mojo_clean_nodes($t) {
     }
 }
 
-sub mojo_request($t, $req_name, $args, $wait=1, $check_error=1) {
+sub mojo_request($t, $req_name, $args, $options=1) {
+    if (!ref($options)) {
+        $options = { wait => $options};
+    }
+    my $wait = delete $options->{wait};
+    my $check_error = delete $options->{check_error};
     $t->post_ok("/request/$req_name/" => json => $args);
     like($t->tx->res->code(),qr/^(200|302)$/);
 
     my $response = $t->tx->res->json();
     ok(exists $response->{request}) or return;
-    wait_request(background => 1, check_error => $check_error) if $wait;
+    wait_request(debug => 0, background => 1, check_error => $check_error) if $wait;
     return $response->{request};
 }
 
@@ -1200,7 +1202,7 @@ sub _wait_mojo_request($t, $url) {
         return ;
     }
     if (!exists $body_json->{request} || !defined $body_json->{request}) {
-        warn "Error: missing request field after $url ".dumper($body_json);
+        warn "Error: missing request field after $url ".Dumper($body_json);
         return;
     }
     my $req = Ravada::Request->open($body_json->{request});
@@ -1241,9 +1243,9 @@ sub mojo_clone_and_base($vm_name, $t) {
         $base = rvd_front->search_domain($BASE_NAME);
         die "Error: test base $BASE_NAME not found" if !$base;
     } else {
-        $base = create_domain_v2(vm_name => $vm_name, name => new_domain_name());
+        $base = create_domain_v2(vm_name => $vm_name, name => new_domain_name()
+            ,mojo => 1);
     }
-    confess if !defined $base;
 
     {
         my $name = new_domain_name()."-".$vm_name."-$$";
@@ -1258,6 +1260,11 @@ sub mojo_clone_and_base($vm_name, $t) {
         mojo_request($t,"spinoff",{id_domain => $base1->id});
     }
 
+    for ( 1 .. 10 ) {
+        last if !$base1->is_locked;
+        diag("waiting for complete jobs for ".$base1->name);
+            wait_request();
+    }
     mojo_check_login($t);
     mojo_request_url($t , "/machine/prepare/".$base1->id.".json");
     for ( 1 .. 5 ) {

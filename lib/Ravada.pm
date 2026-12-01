@@ -3662,8 +3662,10 @@ sub _add_extra_iso($domain, $request, $previous_request) {
     @after_request = ( after_request => $previous_request->id )
     if $previous_request;
 
-    my $req = Ravada::Request->refresh_storage(id_vm => $domain->_vm->id
-                                        ,@after_request);
+    my $req = Ravada::Request->refresh_storage(
+        id_vm => $domain->_vm->id
+        ,uid => Ravada::Utils::user_daemon->id
+        ,@after_request);
 
     @after_request = ( after_request => $req->id ) if $req;
 
@@ -6240,7 +6242,7 @@ sub _cmd_set_time($self, $request) {
     my $domain = Ravada::Domain->open($id_domain)
         or do {
             $request->retry(0);
-            Ravada::Request->refresh_vms();
+            Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
             die "Error: domain $id_domain not found\n";
         };
     return if !$domain->is_active;
@@ -6254,7 +6256,7 @@ sub _cmd_compact($self, $request) {
     my $domain = Ravada::Domain->open($id_domain)
         or do {
             $request->retry(0);
-            Ravada::Request->refresh_vms();
+            Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
             die "Error: domain $id_domain not found\n";
         };
 
@@ -6272,7 +6274,7 @@ sub _cmd_purge($self, $request) {
     my $domain = Ravada::Domain->open($id_domain)
         or do {
             $request->retry(0);
-            Ravada::Request->refresh_vms();
+            Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
             die "Error: domain $id_domain not found\n";
         };
 

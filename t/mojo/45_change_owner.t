@@ -38,7 +38,8 @@ sub test_change_owner($vm_name, $base) {
     $user = create_user($user_name, $pass);
 
     mojo_login($t,$user_name,$pass);
-    my $id_req = mojo_request($t,'change_owner',{ id_domain => $clone->id},1,0);
+    my $id_req = mojo_request($t,'change_owner',{ id_domain => $clone->id},
+        { wait => 1, check_error => 0 });
     my $req = Ravada::Request->open($id_req);
     like($req->error, qr/./);
     diag($req->error);

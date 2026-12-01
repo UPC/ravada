@@ -473,7 +473,7 @@ sub test_shutdown_internal( $node ) {
     is($clone->status,'active');
     _write_in_volumes($clone);
 
-    Ravada::Request->refresh_vms();
+    Ravada::Request->refresh_vms(user_admin->id);
 
     rvd_back->_process_all_requests_dont_fork();
     is($clone->is_active,0);
@@ -1031,7 +1031,7 @@ sub test_shutdown($node) {
     is($clone->is_active,0,"[".$clone->type."] Expecting clone ".$clone->name." inactive") or return;
     is($clone->_data('status'),'shutdown',"[".$clone->type."] Expecting clone ".$clone->name." data active") or return;
 
-    my $req = Ravada::Request->refresh_vms();
+    my $req = Ravada::Request->refresh_vms(user_admin->id);
     wait_request(debug => 0);
     is($req->status,'done');
     like($req->error,qr{^($|checked \d+)});
