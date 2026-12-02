@@ -974,10 +974,15 @@ post '/v2/route/set' => sub($c) {
 };
 
 get '/v2/route/set/#id/#field/#id_domain/#value' => sub ($c) {
+    return access_denied($c) if !$USER->is_admin;
+
     my $id_network = $c->stash('id');
     my $field = $c->stash('field');
     my $id_domain = $c->stash('id_domain');
     my $value = $c->stash('value');
+
+    return json_error($c, 'access denied', 403)
+    unless $field =~ /^[a-z]+$/;
 
     my $sth = $RAVADA->_dbh->prepare(
         "SELECT * "
