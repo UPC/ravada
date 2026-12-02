@@ -810,7 +810,7 @@ sub test_port_already_open($vm) {
         last if scalar(@port_accept)==1;
         rvd_back->_check_duplicated_prerouting();
         rvd_back->_check_duplicated_iptable();
-        Ravada::Request->refresh_vms();
+        Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
         wait_request();
     }
     is(scalar(@port_accept),1) or die Dumper(\@port_accept);
@@ -1196,7 +1196,7 @@ sub test_redirect_ip_duplicated_refresh($vm) {
     my @open = (grep /--to-destination $ip/, @out);
     is(scalar(@open),2) or die Dumper(\@open);
 
-    my $req = Ravada::Request->refresh_vms();
+    my $req = Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
     wait_request();
     is($req->status,'done');
     is($req->error, '');

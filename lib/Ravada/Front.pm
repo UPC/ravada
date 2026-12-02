@@ -267,6 +267,7 @@ sub list_machines($self, $user, @filter) {
 }
 
 sub _init_available_actions($user, $m) {
+    return if !$user;
   eval { $m->{can_shutdown} = $user->can_shutdown($m->{id}) };
 
         $m->{can_start} = 0;
@@ -300,6 +301,7 @@ sub _init_available_actions($user, $m) {
 }
 
 sub _around_list_machines($orig, $self, $user, @filter) {
+    confess if !$user;
     my $machines = $self->$orig($user, @filter);
     for my $m (@$machines) {
         _init_available_actions($user, $m);

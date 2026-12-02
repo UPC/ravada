@@ -325,14 +325,14 @@ sub test_force() {
 }
 
 sub test_refresh_vms() {
-    my $req = Ravada::Request->refresh_vms();
+    my $req = Ravada::Request->refresh_vms(uid => user_admin->id);
     ok($req);
     wait_request( debug => 0);
     is($req->error, '') or exit;
 
     $req->status('waiting');
 
-    my $req1 = Ravada::Request->refresh_vms();
+    my $req1 = Ravada::Request->refresh_vms(uid => user_admin->id);
     ok($req1);
     is($req1->id, $req->id) or exit;
     wait_request( debug => 0);
