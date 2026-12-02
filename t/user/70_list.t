@@ -70,6 +70,7 @@ sub test_grant_list_clone_on_clone_not_owned($grant, $vm, $user_A, $user_B) {
     user_admin->grant($user_A,'create_machine');
     user_admin->grant($user_A,'create_base');
     my $base = create_domain($vm->type, $user_A);
+    $base->is_public(1);
     
     my $clone = clone($base, $user_B);
     user_admin->grant($user_A,$grant);
@@ -86,8 +87,8 @@ sub test_grant_list_clone_on_clone_not_owned($grant, $vm, $user_A, $user_B) {
     user_admin->revoke($user_A,'create_machine');
     user_admin->revoke($user_A,'create_base');
     user_admin->revoke($user_A, $grant);
-    $clone->remove(user_admin);
-    $base->remove(user_admin);
+
+    remove_domain($base);
 }
 
 sub test_clones_all_only_available_machine($grant, $vm, $user_A, $user_B) {
@@ -111,8 +112,10 @@ sub test_clones_all_only_available_machine($grant, $vm, $user_A, $user_B) {
     #5 machines visibles for clones_all
     my $base_with_clones_A = create_domain($vm->type, $user_A);
     $base_with_clones_A->prepare_base($user_A);
+    $base_with_clones_A->is_public(1);
     my $base_with_clones_B = create_domain($vm->type, $user_B);
     $base_with_clones_B->prepare_base($user_B);
+    $base_with_clones_B->is_public(1);
     my $clone_from_A_1 = clone($base_with_clones_A, $user_A);
     my $clone_from_A_2 = clone($base_with_clones_B, $user_A);
     my $clone_from_B_1 = clone($base_with_clones_A, $user_B);
@@ -137,27 +140,7 @@ sub test_clones_all_only_available_machine($grant, $vm, $user_A, $user_B) {
     user_admin->grant($user_B,'create_machine');
     user_admin->grant($user_B,'create_base');
     
-    $clone_from_A_1->remove(user_admin);
-    $clone_from_A_2->remove(user_admin);
-    $clone_from_B_1->remove(user_admin);
-    $clone_from_B_2->remove(user_admin);
-    
-    $base1->remove(user_admin);
-    $base2->remove(user_admin);
-    $base3->remove(user_admin);
-    $base_with_clones_A->remove(user_admin);
-    $base_with_clones_B->remove(user_admin);
-}
-
-sub clone($base, $user) {
-    $base->prepare_base(user_admin) if !$base->is_base;
-    $base->is_public(1);
-
-    my $clone = $base->clone(
-          name => new_domain_name
-        , user => $user
-    );
-
+    remove_domain($base1, $base2, $base3, $base_with_clones_A, $base_with_clones_B);
 }
 
 sub remove_machine(@bases) {
@@ -228,10 +211,14 @@ for my $vm_name ( vm_names() ) {
 
         user_admin->grant($oper,'create_machine');
         user_admin->grant($oper,'create_base');
+        user_admin->grant($user,'clone');
 
         my $base1 = create_domain($vm->type, user_admin);
+        $base1->is_public(1);
+
         clone($base1, $user);
         my $base2 = create_domain($vm->type, $oper);
+        $base2->is_public(1);
         clone($base2, $user);
 
         user_admin->revoke($oper,'create_machine');

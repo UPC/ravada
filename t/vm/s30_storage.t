@@ -22,6 +22,7 @@ sub test_storage_pools($vm) {
     );
     my $req_cleanup = Ravada::Request->cleanup(
         after_request_ok => $req->id
+        ,uid => user_admin->id
     );
     wait_request( debug => 0);
     is($req->status,'done');
@@ -67,6 +68,7 @@ sub test_storage_pools_fail($vm) {
     );
     my $req_cleanup = Ravada::Request->cleanup(
         after_request_ok => $req->id
+        ,uid => user_admin->id
     );
     is($req_cleanup->after_request_ok,$req->id);
     wait_request( debug => 0, check_error => 0);

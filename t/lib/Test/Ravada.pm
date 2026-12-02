@@ -800,7 +800,7 @@ sub _discover() {
                     $domain = rvd_front->search_domain($name);
                     last if $domain;
                     sleep 1;
-                    wait_request(debug => 1);
+                    wait_request(debug => 0);
                 }
                 eval {
                     $sth_instances->execute($domain->id, $id_vm);
@@ -1221,6 +1221,16 @@ sub wait_mojo_request($t, $url) {
 }
 
 sub clone($base, $uid) {
+    if (ref($uid)) {
+        $uid = $uid->id
+    }
+    if (!$base->is_base) {
+        Ravada::Request->prepare_base(
+                   uid => user_admin->id
+            ,id_domain => $base->id
+        );
+        wait_request( debug => 0 );
+    }
     my $name = new_domain_name();
     my $req = Ravada::Request->clone(
                uid => $uid

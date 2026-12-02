@@ -965,7 +965,7 @@ sub test_port_prerouting_already_open_clones($vm) {
 
     my @port2 = (grep /-s $remote_ip2.32.*--dport $internal_port -j ACCEPT/, @out);
     is(scalar(@port2),1,"Expecting -s $remote_ip2.* --dport $internal_port") or die Dumper(\@port2);
-    my $req_refresh = Ravada::Request->refresh_vms(_force => 1);
+    my $req_refresh = Ravada::Request->refresh_vms(_force => 1, uid => user_admin->id);
     for ($clone1, $clone2) {
         my $req_ref = Ravada::Request->refresh_machine(id_domain => $_->id
             ,uid => user_admin->id
@@ -1265,7 +1265,7 @@ sub test_open_port_duplicated($vm) {
     my @open2 = (grep /--dport $public_port/, @out2);
     is(scalar(@open2),2) or die Dumper(\@open2);
 
-    my $req = Ravada::Request->refresh_vms(_force => 1);
+    my $req = Ravada::Request->refresh_vms(_force => 1, uid => user_admin->id);
     for ( 1 .. 30 ) {
         wait_request(request => $req, debug => 0);
         last if $req->status eq 'done';
