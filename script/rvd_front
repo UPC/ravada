@@ -982,7 +982,7 @@ get '/v2/route/set/#id/#field/#id_domain/#value' => sub ($c) {
     my $value = $c->stash('value');
 
     return json_error($c, 'access denied', 403)
-    unless $field =~ /^[a-z]+$/;
+    unless $field =~ /\A(?:allowed|anonymous)\z/;
 
     my $sth = $RAVADA->_dbh->prepare(
         "SELECT * "
