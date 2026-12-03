@@ -431,7 +431,7 @@ sub test_languages() {
         ok($lang->{$1},"Expecting $1 in language select");
 
         $t->post_ok('/user_settings', form => { language => $1})->status_is(200);
-        die $t->tx->res->body if $t->tx->res->code() != 200;
+        die "language=$1 ". $t->tx->res->body if $t->tx->res->code() != 200;
 
     }
 }
