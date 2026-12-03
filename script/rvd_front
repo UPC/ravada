@@ -3372,7 +3372,7 @@ sub _languages() {
 
 sub _valid_language($lang) {
     my $valid = _languages();
-    return 0 if $lang !~ /^[a-zA-Z_@]+$/;
+    return 0 if $lang !~ /\A[a-zA-Z_\-]+\Z/;
     return 0 if !exists $valid->{$lang} || !$valid->{$lang};
     return 1;
 }
