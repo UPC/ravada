@@ -556,11 +556,25 @@ sub test_auth_routes($t) {
     $t->get_ok('/v2/route/set/1/a/1/2')->status_is(403);
 
     mojo_login($t, $USERNAME, $PASSWORD);
+    my $name = new_domain_name();
+    my %addresses = map { $_->{address} => 1 } Ravada::Route::list_networks();
+    my ($address) = grep { !$addresses{$_} }
+        map { "192.0.2.$_/32" } 1 .. 254;
+    ok($address, "Expecting an unused test network address") or return;
+
+    $t->post_ok('/v2/route/set', json => {
+        name => $name, address => $address
+    })->status_is(200)->json_is('/ok', 1);
+    my ($found) = grep { $_->{name} eq $name } Ravada::Route::list_networks();
+    ok($found, "Expecting test network $name") or return;
+    my $id_network = $found->{id};
+
     for my $a ( ';','*','\\') {
         $t->get_ok('/v2/route/set/1/'.$a.'/1/2')->status_is(403);
-        $t->post_ok('/v2/route/set',json =>  {id => 1 , $a => 2 })->status_is(403);
+        $t->post_ok('/v2/route/set',json =>  {id => $id_network , $a => 2 })->status_is(403);
         $t->post_ok('/v2/route/set',json =>  { $a => 3 })->status_is(403);
     }
+    $t->get_ok('/v2/route/remove/'.$id_network)->status_is(200);
 }
 
 sub test_lang_proper() {
