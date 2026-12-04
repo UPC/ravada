@@ -4499,6 +4499,7 @@ sub _check_privileged_requests($self, $request) {
         cmd_cleanup
         connect_node
         copy_screenshot
+        dettach
         discover
         domain_autostart
         list_unused_volumes
