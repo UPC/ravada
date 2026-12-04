@@ -50,7 +50,7 @@ sub test_request {
     my $request;
 
     eval {
-        my @args = ( uid => user_admin->id );
+        my @args = ( uid => user_admin->id, _force => 1 );
         push @args,(id_vm => $id_vm ) if $id_vm;
         $request = Ravada::Request->refresh_storage(@args);
     };

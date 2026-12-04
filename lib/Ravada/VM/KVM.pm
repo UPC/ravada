@@ -303,6 +303,7 @@ sub search_volume($self,$file,$refresh=0) {
         }
         eval { $vol = $pool->get_volume_by_name($name) };
         die $@ if $@ && $@ !~ /^libvirt error code: 50,/;
+        return $vol if $vol;
     }
 
     return $self->search_volume_re(qr(^$name$),$refresh);
@@ -358,10 +359,10 @@ sub search_volume_re($self,$pattern,$refresh=0) {
     my @volume;
     for my $pool (_list_storage_pools($self->vm)) {
         next if !$pool->is_active;
-        my $vols = $self->{_cache_vols}->{$pool->get_name()};
+        my $vols = $self->_cache_data('vols_'.$pool->get_name());
         if (!$vols ) {
             $vols = _list_pool($pool);
-            $self->{_cache_vols}->{$pool->get_name()}= $vols;
+            $self->_cache_data('vols_'.$pool->get_name(), $vols);
         }
         for my $vol ( @$vols ) {
             my $file;
@@ -381,6 +382,17 @@ sub search_volume_re($self,$pattern,$refresh=0) {
     }
     return if !wantarray && !scalar@volume;
     return @volume;
+}
+
+sub _cache_data($self, $name, $value=undef) {
+    my $key = "_cache_$name";
+    if (!defined $value) {
+        return if !exists $self->{$key} || time - $self->{$key}->{time} > 10;
+        return $self->{$key}->{data};
+    }
+    $self->{$key}->{time} = time();
+    $self->{$key}->{data} = $value;
+
 }
 
 sub _list_pool($pool) {
