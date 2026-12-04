@@ -74,7 +74,7 @@ sub test_bundle_2($vm, $n, $do_clone=0, $volatile=0) {
             $net = _check_net_private($clone1[0]);
         }
 
-        Ravada::Request->enforce_limits();
+        Ravada::Request->enforce_limits(uid => user_admin->id);
         wait_request();
     }
 }
@@ -195,7 +195,7 @@ sub test_bundle($vm, $do_clone=0, $volatile=0) {
             , id_domain => $clone->{id}
         );
     }
-    Ravada::Request->enforce_limits();
+    Ravada::Request->enforce_limits(uid => user_admin->id);
     wait_request();
 
     for my $clone0 ( @clone1, @clone2 ) {

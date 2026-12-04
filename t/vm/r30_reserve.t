@@ -456,7 +456,7 @@ sub test_shut_others($clone_no1, $clone_no2, $clone_as) {
     $clone_as->start(user => user_admin)   if !$clone_as->is_active();
 
     delete_request('enforce_limits');
-    my $req = Ravada::Request->enforce_limits();
+    my $req = Ravada::Request->enforce_limits(uid => user_admin->id);
     rvd_back->_process_requests_dont_fork();
     is($req->status , 'done');
     is($req->error, '');
