@@ -3706,7 +3706,7 @@ sub _request_recent() {
 sub _ping_backend() {
     return 1 if _request_recent();
 
-    my $req = Ravada::Request->ping_backend();
+    my $req = Ravada::Request->ping_backend(uid => Ravada::Utils::user_daemon->id);
     $RAVADA->wait_request($req, 10);
     if ($req->status eq 'done' && !$req->error) {
         return 1;
@@ -4067,7 +4067,7 @@ sub admin {
         return access_denied($c) if !$USER->can_view_admin_machines;
 
         _count_nodes($c);
-        Ravada::Request->refresh_vms();
+        Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
         $c->stash(n_clones_hide => ($CONFIG_FRONT->{admin}->{hide_clones} or 10) );
         $c->stash(autostart => ( $CONFIG_FRONT->{admin}->{autostart} or 0));
 
@@ -4089,7 +4089,7 @@ sub admin {
 
     if ($page eq 'nodes') {
         return access_denied($c) unless $USER->is_admin;
-        Ravada::Request->refresh_vms();
+        Ravada::Request->refresh_vms(uid => Ravada::Utils::user_daemon->id);
     }
     $c->session(expiration => $SESSION_TIMEOUT_ADMIN2);
     if ($page eq 'settings') {
@@ -4179,7 +4179,7 @@ sub new_machine {
             $c->redirect_to("/admin/machines");
         }
     } else {
-        my $req = Ravada::Request->refresh_storage();
+        my $req = Ravada::Request->refresh_storage(uid => Ravada::Utils::user_daemon->id);
         $RAVADA->_cache_delete('list_isos');
         # TODO handle possible errors
     }
