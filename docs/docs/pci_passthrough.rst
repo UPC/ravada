@@ -381,6 +381,27 @@ Then add it to the end of the file /etc/modprobe.d/blacklist-gpu.conf:
 
   blacklist xhci_pci
 
+Error: vfio group is not viable
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If trying to start the virtual machine it shows an error like this:
+
+::
+
+    vfio 0000:00:xy.z: group 7 is not viable
+
+    Please ensure all devices within the iommu_group are bound to their vfio bus driver.
+
+That means the device may be part of another IOMMU group with other devices.
+Identify all the devices and configure them in the same way you did.
+
+Here we received the group number is 7 ( seven ) , do we execute the find
+with a 7:
+
+
+.. prompt:: bash $
+
+    for d in /sys/kernel/iommu_groups/*7*/devices/\*; do lspci -nns ${d##*/}; done
 
 PCI Templates
 -------------
