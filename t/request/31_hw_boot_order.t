@@ -215,6 +215,7 @@ sub test_change_capacity($vm, $new_boot_order = undef) {
     my $doc = XML::LibXML->load_xml(string => $domain->xml_description );
     my $index = 0;
     my @old_boot;
+    my %change;
     for my $disk ($doc->findnodes("/domain/devices/disk")) {
         my ($boot_node) = $disk->findnodes('boot');
         my $old_boot_order;
@@ -233,14 +234,27 @@ sub test_change_capacity($vm, $new_boot_order = undef) {
         my ($target) = $disk->findnodes('target');
         my $driver = $target->getAttribute('bus');
         my $new_capacity = '444M';
+        $change{$file}->{data} = { bus => $driver , boot => $boot, file => $file
+                , capacity => $new_capacity };
+        $change{$file}->{info} = {
+            index => $index
+            ,boot => $boot
+        };
+    }
+
+    _check_files_storage($vm, keys %change);
+    for my $file ( keys %change) {
+
+        my $data = $change{$file}->{data};
+        my $index = $change{$file}->{info}->{index};
+        my $boot = $change{$file}->{info}->{boot};
 
         my $req = Ravada::Request->change_hardware(
             uid => user_admin->id
             ,id_domain => $domain->id
             ,index => $index-1
             ,hardware => 'disk'
-            ,data => { bus => $driver , boot => $boot, file => $file
-                , capacity => $new_capacity }
+            ,data => $data
         );
         wait_request( debug => 0 );
         is($req->status,'done');
@@ -254,6 +268,40 @@ sub test_change_capacity($vm, $new_boot_order = undef) {
     $domain->start(user => user_admin , remote_ip => '192.0.9.1');
     $domain->remove(user_admin);
 }
+
+sub _check_files_storage($vm, @files) {
+    my $t0 = time;
+    for ( 1 .. 10 ) {
+        my $missing=0;
+        for my $file ( @files ) {
+
+            my $volume = $vm->search_volume($file);
+            if ( !$volume ) {
+                $missing++;
+                last;
+            }
+        }
+        last if !$missing;
+        sleep 1;
+        Ravada::Request->refresh_storage(
+            uid => user_admin->id
+            ,id_vm => $vm->id
+            ,_force =>1
+        );
+        wait_request();
+    }
+    sleep(11 - ( time - $t0));
+    for my $file ( @files ) {
+        my $volume = $vm->search_volume($file);
+        ok($volume,"Expecting $file exists");
+        my ($name) = $file =~ m{.*/(.*)};
+        $name = $file if !defined $name;
+
+        my $vol_re = $vm->search_volume_re(qr(^$name$));
+        ok($vol_re,"Expecting $file exists");
+    }
+}
+
 
 sub test_boot_order($domain, $index, $boot) {
     my $domain2 = Ravada::Domain->open($domain->id);
