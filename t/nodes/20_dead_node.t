@@ -35,7 +35,7 @@ sub test_down_node($vm, $node) {
     }
 
     shutdown_node($node);
-    my $req = Ravada::Request->refresh_vms(user_admin->id);
+    my $req = Ravada::Request->refresh_vms(uid => user_admin->id);
     rvd_back->_process_requests_dont_fork();
     is($req->status, 'done');
     like($req->error, qr{^($|checked)},"Expecting no error after refresh vms");
