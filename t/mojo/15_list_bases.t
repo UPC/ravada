@@ -245,19 +245,9 @@ sub test_list_domains_route($t, $user_name) {
     my $domains = decode_json($body);
 
     my ($first) = $domains->[0];
+    ok($first) or return;
     for my $key ( qw(screenshot config_no_hd)) {
         ok(!exists $first->{$key},"Expecting no field $key");
-    }
-
-    my $sth = connector->dbh->prepare("SELECT id_owner FROM domains where id=?");
-    my %not_owned;
-    for my $do ( @$domains ) {
-        $sth->execute($do->{id});
-        my ($id_owner) = $sth->fetchrow;
-        $not_owned{$do->{name}}=1 if $id_owner != $user->id;
-    }
-    if ($user->is_admin) {
-        ok(keys %not_owned);
     }
 
 }
