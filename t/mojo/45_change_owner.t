@@ -66,6 +66,7 @@ $Test::Ravada::BACKGROUND=1;
 
 $t = Test::Mojo->new($SCRIPT);
 
+clean();
 for my $vm_name (@{rvd_front->list_vm_types} ) {
     mojo_login($t, user_admin->name,"$$ $$");
     my $base = mojo_clone_and_base($vm_name, $t);
@@ -73,4 +74,5 @@ for my $vm_name (@{rvd_front->list_vm_types} ) {
 }
 
 end();
+remove_old_domains_req(0); # 0=do not wait for them
 done_testing();
