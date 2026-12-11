@@ -72,5 +72,6 @@ for my $vm_name (@{rvd_front->list_vm_types} ) {
     test_change_owner($vm_name, $base);
 }
 
+clean();
 end();
 done_testing();
