@@ -1105,8 +1105,17 @@ sub mojo_clean($wait=1) {
 }
 
 sub mojo_check_login( $t, $user=$MOJO_USER , $pass=$MOJO_PASSWORD ) {
-    $t->ua->get("/user.json");
-    return $user if $t->tx && $t->tx->res->code =~ /^(101|200|302)$/;
+    if (!defined $MOJO_USER) {
+        $MOJO_USER = $user;
+        $MOJO_PASSWORD = $pass;
+    }
+    $t->get_ok("/user.json") if $user;
+    if ($user && $t->tx && $t->tx->res->code =~ /^(101|200|302)$/ ) {
+        my $info;
+        eval { $info = decode_json($t->tx->res->body) };
+        warn $@ if $@;
+        return $user if $info && ref($info) && ref($info) eq 'HASH' && $info->{name} eq $user;
+    }
     mojo_login($t, $user,$pass);
     return $user;
 }

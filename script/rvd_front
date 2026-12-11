@@ -854,6 +854,7 @@ get '/v2/route/remove/#id' => sub($c) {
 };
 
 get '/route/list_domains/#id' => sub($c) {
+    return access_denied($c) unless $USER->is_admin;
     return $c->render( json => $RAVADA->list_bases_network($c->stash('id')));
 };
 
@@ -962,6 +963,7 @@ sub _add_admin_libs($c) {
 }
 
 any '/route/new' => sub($c) {
+    return access_denied($c) unless $USER->is_admin;
     _add_admin_libs($c);
     return $c->render(template => "/main/route_new");
 };
@@ -4794,10 +4796,11 @@ sub shutdown_machine {
     my $id_req;
     if ($domain) {
         my $req;
-        $req = Ravada::Request->force_shutdown_domain(id_domain => $domain->id, uid => $USER->id)
-            if ($c->param('force') && $c->param('force') eq 'true');
-        $req = Ravada::Request->shutdown_domain(id_domain => $domain->id, uid => $USER->id)
-            unless ($c->param('force') eq 'true');
+        if ($c->param('force') && $c->param('force') eq 'true') {
+            $req = Ravada::Request->force_shutdown_domain(id_domain => $domain->id, uid => $USER->id)
+        } else {
+            $req = Ravada::Request->shutdown_domain(id_domain => $domain->id, uid => $USER->id)
+        }
         $id_req = $req->id if $req;
     }
     return $c->redirect_to('/machines') if $type eq 'html';
