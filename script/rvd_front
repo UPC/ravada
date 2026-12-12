@@ -159,12 +159,16 @@ sub _security_policy() {
     my $config=$RAVADA->_settings_by_parent("/frontend/content_security_policy");
     my $all = ($config->{all} or '');
     my %src = (
-    "default-src" => "'self' sha256- sha384 http: https: data:"
+    "default-src" => "'self'"
+    ,"img-src" => "'self' data: www.upc.edu img.shields.io readthedocs.org hosted.weblate.org"
     ,"style-src" => "'self' cdnjs.cloudflare.com stackpath.bootstrapcdn.com cdn.ckeditor.com cdn.jsdelivr.net use.fontawesome.com 'unsafe-inline'"
     ,"script-src" => "'self' code.jquery.com cdn.ckeditor.com cdnjs.cloudflare.com stackpath.bootstrapcdn.com ajax.googleapis.com cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'"
-    ,"object-src" => " 'self'"
+    ,"object-src" => "'none'"
     ,"media-src" => "'self'"
     ,"frame-src" => "'self'"
+    ,"frame-ancestors" => "'self'"
+    ,"base-uri" => "'self'"
+    ,"form-action" => "'self'"
     ,"font-src" => "'self' data: use.fontawesome.com"
     ,"connect-src" => "'self'"
     );
@@ -186,11 +190,75 @@ sub _security_policy() {
     return $sec;
 }
 
+sub _secure_cookie {
+    my ($c) = @_;
+    if (defined $CONFIG_FRONT->{secure_cookies}) {
+        return $CONFIG_FRONT->{secure_cookies} ? 1 : 0;
+    }
+    return 1 if $c && $c->req->is_secure;
+    # The front-end is normally served behind a TLS-terminating
+    # reverse proxy (hypnotoad proxy option), in which case the
+    # browser connection is HTTPS even though this process sees HTTP.
+    return 1 if $CONFIG_FRONT->{hypnotoad}->{proxy};
+    return 0;
+}
+
+sub _security_headers {
+    my ($c) = @_;
+    my $headers = $c->res->headers;
+    if (!$headers->content_security_policy) {
+        my $sec = eval { _security_policy() };
+        warn $@ if $@;
+        $headers->content_security_policy($sec) if $sec;
+    }
+    $headers->header('X-Content-Type-Options' => 'nosniff');
+    $headers->header('X-Frame-Options' => 'SAMEORIGIN');
+    $headers->header('X-XSS-Protection' => '1; mode=block');
+    $headers->header('Strict-Transport-Security'
+                     => 'max-age=31536000; includeSubDomains');
+}
+
+sub _harden_cookies {
+    my ($c) = @_;
+    eval {
+        return if !@{$c->res->headers->every_header('Set-Cookie')};
+        my @cookies = @{$c->res->cookies};
+        return if !@cookies;
+        for my $cookie (@cookies) {
+            $cookie->httponly(1);
+            if ($cookie->can('samesite') && !$cookie->samesite) {
+                $cookie->samesite('Lax');
+            }
+            $cookie->secure(1) if _secure_cookie($c);
+        }
+        # Mojo::Message::Response->cookies parses fresh objects from the
+        # header on every call, so the hardened cookies must be written back.
+        $c->res->headers->remove('Set-Cookie');
+        $c->res->cookies(@cookies);
+    };
+    warn $@ if $@;
+}
+
+hook before_dispatch => sub {
+    my $c = shift;
+    my $sessions = app->sessions;
+    $sessions->secure(_secure_cookie($c)) if $sessions->can('secure');
+    if ($sessions->can('samesite') && !$sessions->samesite) {
+        $sessions->samesite('Lax');
+    }
+};
+
+hook after_dispatch => sub {
+    my $c = shift;
+    _security_headers($c);
+    _harden_cookies($c);
+};
+
 hook before_routes => sub {
   my $c = shift;
 
-  my $sec = _security_policy();
-  $c ->res->headers->content_security_policy($sec);
+  _security_headers($c);
+  _harden_cookies($c);
 
   $USER = undef;
 
@@ -5563,6 +5631,8 @@ for my $route (@$routes){
 }
 
 app->secrets($CONFIG_FRONT->{secrets})  if $CONFIG_FRONT->{secrets};
+app->sessions->samesite('Lax') if app->sessions->can('samesite');
+app->sessions->secure(1) if _secure_cookie();
 app->start;
 __DATA__
 
