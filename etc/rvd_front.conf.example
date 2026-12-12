@@ -16,6 +16,10 @@
   ,user => 'ravada'
   ,group => 'ravada'
   ,secrets => ['changeme1','changeme2']
+# Set the Secure flag on session cookies. By default this follows the
+# request scheme (HTTPS, including TLS terminated by the reverse proxy
+# enabled above); force it on/off here for plain-HTTP deployments.
+  ,secure_cookies => 1
   ,login_custom => ''
   ,footer => '/bootstrap/footer'
   ,login_bg_file => '/img/intro-bg.jpg'

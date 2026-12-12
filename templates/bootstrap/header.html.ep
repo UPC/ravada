@@ -12,12 +12,12 @@
     <title>Ravada VDI</title>
 
 % if ( !$fallback ) {
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/morris.js/0.5.1/morris.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/morris.js/0.5.1/morris.css" integrity="sha384-CopxbqyzZe6SRJ9pDyClkhAzlL2xpq3Vlx00g4OxTeP+I47c8if30UMEpgAP8k9y" crossorigin="anonymous">
 	<link href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ui-bootstrap4@3.0.6/dist/ui-bootstrap-csp.css">
-    <link href="https://use.fontawesome.com/releases/v5.0.7/css/all.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/intro.js/2.7.0/introjs.css" rel="stylesheet" type="text/css">
-    <script src="https://cdn.ckeditor.com/4.11.3/standard/ckeditor.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ui-bootstrap4@3.0.6/dist/ui-bootstrap-csp.css" integrity="sha384-kueut2CHxcvfJVNvCvw0oLfAHXGoseOk9M2H7k/BujiSCkxYoDuG1HMQtC0ytIc0" crossorigin="anonymous">
+    <link href="https://use.fontawesome.com/releases/v5.0.7/css/all.css" rel="stylesheet" integrity="sha384-No+VI8Wwi7LzQn9F3FVzBXMxHH2DQpi1C2B8xrgG/EcPXRuAv1gUo8zA92+F+sEz" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/intro.js/2.7.0/introjs.css" rel="stylesheet" type="text/css" integrity="sha384-f6nZy2OYv7KlrvLUVKY3ED2QL9jFLgM9drCaVuMkh/9bhuOTcWKf5ueqM8mqb8nm" crossorigin="anonymous">
+    <script src="https://cdn.ckeditor.com/4.11.3/standard/ckeditor.js" integrity="sha384-ysHS3RWIU0c3H36FORG+sp4kqs5kgysMfNFMTxt9Fzxuwb/yT87/k3FC16wD+y6+" crossorigin="anonymous"></script>
 % } else {
     <link rel="stylesheet" href="/fallback/morris.js/morris.css">
     <link rel="stylesheet" href="/fallback/bootstrap-4.3.1-dist/css/bootstrap.min.css" type="text/css">
