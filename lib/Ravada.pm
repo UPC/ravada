@@ -7480,6 +7480,7 @@ sub _cmd_remove_files($self, $request) {
 
 sub _cmd_list_virtual_networks($self, $request) {
     my $user=Ravada::Auth::SQL->search_by_id($request->args('uid'));
+    return if !$user;
     die "Error: ".$user->name." not authorized\n"
     unless $user->is_admin || $user->can_manage_all_networks || $user->can_create_networks;
 
