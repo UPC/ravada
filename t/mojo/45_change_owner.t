@@ -47,7 +47,7 @@ sub test_change_owner($vm_name, $base) {
     my $clone2 = Ravada::Front::Domain->open($clone->id);
     is($clone2->_data('id_owner'), user_admin->id );
     remove_domain_and_clones_req($clone);
-
+    $user->remove();
 }
 
 ################################################################################
@@ -72,5 +72,6 @@ for my $vm_name (@{rvd_front->list_vm_types} ) {
     test_change_owner($vm_name, $base);
 }
 
+clean();
 end();
 done_testing();
