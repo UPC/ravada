@@ -3,6 +3,22 @@ Auth OpenID
 
 OpenID authentication is used with Apache OpenID modules.
 
+It is required to add the Client ID and Provider URL to the Ravada configuration
+to perform security checks.
+
+Ravada configuration
+--------------------
+
+Ravada needs to know OpenID is enabled and the configuration settings.
+
+From the web application, login as an administrator and go to
+*Admin tools* and choose *Settings*. There enable *OpenID*.
+Then you need to provide a *Client ID* and a *Provider URL*.
+
+Optionally you can set a *logout URL*.
+
+.. image:: images/enable_openid.png
+
 Apache Module
 -------------
 
@@ -78,14 +94,6 @@ login page for your Ravada server so they use this URL to authenticate
 
   https://your.server.name/login_openid
 
-Enable OpenID
-~~~~~~~~~~~~~
-
-Ravada needs to know OpenID login is enabled and the logout page.
-Go to *Admin tools* and choose *Settings*. There enable *OpenID*
-and define a *logout URL*.
-
-.. image:: images/enable_openid.png
 
 Configure Custom Login page
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
