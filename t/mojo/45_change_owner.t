@@ -48,6 +48,7 @@ sub test_change_owner($vm_name, $base) {
     is($clone2->_data('id_owner'), user_admin->id );
     remove_domain_and_clones_req($clone);
 
+    $user->remove();
 }
 
 ################################################################################
@@ -73,6 +74,7 @@ for my $vm_name (@{rvd_front->list_vm_types} ) {
     test_change_owner($vm_name, $base);
 }
 
-end();
 remove_old_domains_req(0); # 0=do not wait for them
+clean();
+end();
 done_testing();
