@@ -41,15 +41,18 @@ At least you will need these provided by your organization openid server:
 * ProviderMetadataURL
 * Client ID
 
+ProviderMetadataURL and Client ID must be the same added before in the Ravada
+admin page configuration.
+
 ::
 
-  OIDCRedirectURI https://rvd_server.mydomain/login_openid/redirect_uri
+  OIDCRedirectURI https://rvd_server.my.domain/login_openid/redirect_uri
   OIDCCryptoPassphrase SECRET
-  OIDCProviderMetadataURL https://your.openid.server/.well-known/openid-configuration
+  OIDCProviderMetadataURL https://oidc.my.domain/realms/.well-known/openid-configuration
   OIDCScope "openid email profile"
   OIDCResponseType "code"
   OIDCResponseMode query
-  OIDCClientID YOUR_CLIENT_ID
+  OIDCClientID MY_CLIENT_ID
   OIDCClientSecret SECRET
   OIDCPKCEMethod S256
   OIDCUserInfoSignedResponseAlg RS256
