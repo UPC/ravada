@@ -165,6 +165,7 @@ sub _security_policy() {
     my $form_action = "'self'";
     my $ravada_config = $Ravada::CONFIG;
     my $sso_url = (ref($ravada_config) eq 'HASH'
+        && exists($ravada_config->{sso})
         && ref($ravada_config->{sso}) eq 'HASH')
         ? $ravada_config->{sso}->{url} : undef;
     if (defined $sso_url
