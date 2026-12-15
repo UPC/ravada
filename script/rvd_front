@@ -158,9 +158,22 @@ sub _security_policy() {
 
     my $config=$RAVADA->_settings_by_parent("/frontend/content_security_policy");
     my $all = ($config->{all} or '');
+    # The SSO/CAS login form is submitted to this application, whose
+    # response redirects to the external CAS server. Chromium applies
+    # form-action to that redirect, so allow the configured CAS origin
+    # (scheme/host/port of sso.url) in addition to 'self'.
+    my $form_action = "'self'";
+    my $ravada_config = $Ravada::CONFIG;
+    my $sso_url = (ref($ravada_config) eq 'HASH'
+        && ref($ravada_config->{sso}) eq 'HASH')
+        ? $ravada_config->{sso}->{url} : undef;
+    if (defined $sso_url
+        && $sso_url =~ m{^(https?://(?:\[[0-9A-Fa-f:]+\]|[\w.\-]+)(?::\d+)?)}i) {
+        $form_action .= " $1";
+    }
     my %src = (
     "default-src" => "'self'"
-    ,"img-src" => "'self' data: www.upc.edu img.shields.io readthedocs.org hosted.weblate.org"
+    ,"img-src" => "'self' data: www.upc.edu img.shields.io readthedocs.org hosted.weblate.org cdn.ckeditor.com"
     ,"style-src" => "'self' cdnjs.cloudflare.com stackpath.bootstrapcdn.com cdn.ckeditor.com cdn.jsdelivr.net use.fontawesome.com 'unsafe-inline'"
     ,"script-src" => "'self' code.jquery.com cdn.ckeditor.com cdnjs.cloudflare.com stackpath.bootstrapcdn.com ajax.googleapis.com cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'"
     ,"object-src" => "'none'"
@@ -168,7 +181,7 @@ sub _security_policy() {
     ,"frame-src" => "'self'"
     ,"frame-ancestors" => "'self'"
     ,"base-uri" => "'self'"
-    ,"form-action" => "'self'"
+    ,"form-action" => $form_action
     ,"font-src" => "'self' data: use.fontawesome.com"
     ,"connect-src" => "'self'"
     );
@@ -195,11 +208,12 @@ sub _secure_cookie {
     if (defined $CONFIG_FRONT->{secure_cookies}) {
         return $CONFIG_FRONT->{secure_cookies} ? 1 : 0;
     }
+    # hypnotoad.proxy only enables forwarded-header handling; it does
+    # not by itself imply HTTPS (a plain-HTTP reverse proxy would make
+    # Secure cookies unusable). With proxy handling enabled Mojolicious
+    # derives is_secure from the trusted forwarded scheme, so rely on
+    # the request scheme rather than on the proxy setting alone.
     return 1 if $c && $c->req->is_secure;
-    # The front-end is normally served behind a TLS-terminating
-    # reverse proxy (hypnotoad proxy option), in which case the
-    # browser connection is HTTPS even though this process sees HTTP.
-    return 1 if $CONFIG_FRONT->{hypnotoad}->{proxy};
     return 0;
 }
 
