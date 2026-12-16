@@ -4,9 +4,12 @@
              <%=l 'Port' %>
         </div>
         <div class="col-lg-2 mt-2">
+            <%=l 'Protocol' %>
+        </div>
+        <div class="col-lg-2 mt-2">
              <%=l 'Restricted' %>
         </div>
-        <div class="col-lg-4 mt-2">
+        <div class="col-lg-2 mt-2">
             <%=l 'Name' %>
         </div>
         <div class="col-lg-2 mt-2">
@@ -20,29 +23,38 @@
             <input type="text" size="3" maxlength="5" ng-model="new_port">
         </div>
         <div class="col-lg-2 mt-2">
+            <select ng-model="new_port_protocol" ng-init="new_port_protocol='tcp'">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+            </select>
+        </div>
+        <div class="col-lg-2 mt-2">
             <input type="checkbox" ng-model="new_port_restricted"
                 title="<%=l 'Only remote client can access this port if restricted' %>"
             >
         </div>
-        <div class="col-lg-4 mt-2">
-            <input type="text" ng-model="new_port_name">
+        <div class="col-lg-2 mt-2">
+            <input type="text" size="9" ng-model="new_port_name">
         </div>
         <div class="col-lg-2 mt-2">
         </div>
         <div class="col-lg-2 mt-2">
-            <button class="btn btn-primary" ng-show="new_port" ng-click="expose(new_port, new_port_name, new_port_restricted)"><%=l 'Add' %></button>
+            <button class="btn btn-primary" ng-show="new_port" ng-click="expose(new_port, new_port_name, new_port_restricted, undefined, new_port_protocol)"><%=l 'Add' %></button>
         </div>
         <div class="col-lg-1 mt-1"></div>
      </div>
 
     <div class="row" ng-repeat="port in showmachine.ports" style="margin-top: 10px">
-         <div class="col-lg-2 mt-2">
+        <div class="col-lg-2 mt-2">
             {{port.internal_port}}
-            <span ng-show="showmachine.is_active && !port.is_active"
+            <span ng-show="showmachine.is_active && !port.is_active && port.protocol != 'udp'"
                 class="badge badge-danger"><%=l 'down' %></span>
-            <span ng-show="showmachine.is_active && port.is_active"
+            <span ng-show="showmachine.is_active && port.is_active && port.protocol != 'udp'"
                 class="badge badge-info"><%=l 'up' %></span>
-         </div>
+        </div>
+        <div class="col-lg-2 mt-2">
+            {{(port.protocol || 'tcp') | uppercase}}
+        </div>
         <div class="col-lg-2 mt-2">
             <input type="checkbox" ng-show="port.restricted == 1" checked
                 ng-click="expose(port.internal_port, port.name, 0, port.id)"
@@ -53,14 +65,14 @@
                 title="<%=l 'Any remote client can access this port' %>"
             >
         </div>
-         <div class="col-lg-4 mt-2">
+         <div class="col-lg-2 mt-2">
             {{port.name}}
          </div>
          <div class="col-lg-2 mt-2">
             {{port.public_port}}
          </div>
         <div class="col-md-2">
-            <button class="btn btn-danger" ng-click="remove_expose(port.internal_port)"><%=l 'Remove' %></button>
+            <button class="btn btn-danger" ng-click="remove_expose(port.internal_port, port.protocol)"><%=l 'Remove' %></button>
         </div>
     </div>
 

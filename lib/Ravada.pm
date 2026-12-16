@@ -1730,7 +1730,7 @@ sub _add_indexes_generic($self) {
             "unique(id_domain,source)"
         ]
         ,domain_ports => [
-            "unique (id_domain,internal_port):domain_port"
+            "unique (id_domain,internal_port,protocol):domain_port"
             ,"unique (id_domain,name):name"
             ,"unique(id_vm,public_port)"
         ]
@@ -2373,6 +2373,7 @@ sub _sql_create_tables($self) {
             ,'is_active' => 'int(1) DEFAULT 0'
             ,'is_secondary' => 'int(1) DEFAULT 0'
             ,'id_vm' => 'int(11) DEFAULT NULL'
+            ,'protocol' => "char(3) NOT NULL DEFAULT 'tcp'"
             }
         ]
         ,[
@@ -7250,12 +7251,13 @@ sub _cmd_expose($self, $request) {
               ,name => $request->defined_arg('name')
            ,id_port => $request->defined_arg('id_port')
         ,restricted => $request->defined_arg('restricted')
+        ,protocol => $request->defined_arg('protocol')
     );
 }
 
 sub _cmd_remove_expose($self, $request) {
     my $domain = Ravada::Domain->open($request->id_domain);
-    $domain->remove_expose($request->args('port'));
+    $domain->remove_expose($request->args('port'), $request->defined_arg('protocol'));
 }
 
 sub _cmd_open_exposed_ports($self, $request) {
@@ -7298,17 +7300,28 @@ sub _cmd_close_exposed_ports($self, $request) {
 
     my $port = $request->defined_arg('port');
 
-    $domain->_close_exposed_port($port);
+    my $protocol = $request->defined_arg('protocol');
+    $domain->_close_exposed_port($port, $protocol);
 
     if ($request->defined_arg('clean')) {
         if ($port) {
-            my $query = "UPDATE domain_ports SET public_port=?"
+            my $query_id = "SELECT id FROM domain_ports"
                     ." WHERE id_domain=? "
                     ." AND internal_port=?";
+            my @args_id = ($domain->id, $port);
+            if ($protocol) {
+                $query_id .= " AND protocol=?";
+                push @args_id,(lc($protocol));
+            }
+            my $sth_id = $CONNECTOR->dbh->prepare($query_id);
+            $sth_id->execute(@args_id);
 
-            my $sth_update = $CONNECTOR->dbh->prepare($query);
-            $sth_update->execute($domain->_vm->_new_free_port()
-                ,$domain->id, $port);
+            my $sth_update = $CONNECTOR->dbh->prepare(
+                "UPDATE domain_ports SET public_port=? WHERE id=?"
+            );
+            while (my ($id_port) = $sth_id->fetchrow) {
+                $sth_update->execute($domain->_vm->_new_free_port(), $id_port);
+            }
 
         } else {
             my $sth = $CONNECTOR->dbh->prepare(

@@ -2816,11 +2816,13 @@ sub _list_used_ports_sql($self, $used_port) {
 }
 
 sub _list_used_ports_ss($self, $used_port) {
-    my @cmd = ("/bin/ss","-tln");
-    my ($out, $err) = $self->run_command(@cmd);
-    for my $line ( split /\n/,$out ) {
-        my ($port) = $line=~ m{^LISTEN.*?\d.\d\:(\d+)};
-        $used_port->{$port}++ if $port;
+    for my $option ( "-tln", "-uln" ) {
+        my @cmd = ("/bin/ss",$option);
+        my ($out, $err) = $self->run_command(@cmd);
+        for my $line ( split /\n/,$out ) {
+            my ($port) = $line=~ m{^(?:LISTEN|UNCONN).*?\d.\d\:(\d+)};
+            $used_port->{$port}++ if $port;
+        }
     }
 }
 

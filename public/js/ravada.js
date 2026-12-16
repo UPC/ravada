@@ -1162,7 +1162,7 @@
                   $scope.ldap_verifying = false;
               });
           };
-          $scope.expose = function(port, name, restricted, id_port) {
+          $scope.expose = function(port, name, restricted, id_port, protocol) {
               if (restricted == "1" || restricted == true) {
                   restricted = 1;
               } else {
@@ -1175,16 +1175,18 @@
                         ,'name': name
                         ,'restricted': restricted
                         ,'id_port': id_port
+                        ,'protocol': protocol
                   })
                 ).then(function(response) {
               });
               $scope.init_new_port();
           };
-          $scope.remove_expose = function(port) {
+          $scope.remove_expose = function(port, protocol) {
               $http.post('/request/remove_expose/'
                   ,JSON.stringify({
                         'id_domain': $scope.showmachine.id
                         ,'port': port
+                        ,'protocol': protocol
                   })
                 ).then(function(response) {
               });
@@ -1284,6 +1286,7 @@
               $scope.new_port = null;
               $scope.new_port_name = null;
               $scope.new_port_restricted = false;
+              $scope.new_port_protocol = 'tcp';
           };
             $scope.set_defaults=function(hardware,index) {
                 var hw2 = hardware.replace(/\d+(.*)/,'$1');
