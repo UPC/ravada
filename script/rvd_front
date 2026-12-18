@@ -174,7 +174,7 @@ sub _security_policy() {
     }
     my %src = (
     "default-src" => "'self'"
-    ,"img-src" => "'self' data: www.upc.edu img.shields.io readthedocs.org hosted.weblate.org cdn.ckeditor.com"
+    ,"img-src" => "'self' data: www.upc.edu img.shields.io app.readthedocs.org readthedocs.org hosted.weblate.org cdn.ckeditor.com"
     ,"style-src" => "'self' cdnjs.cloudflare.com stackpath.bootstrapcdn.com cdn.ckeditor.com cdn.jsdelivr.net use.fontawesome.com 'unsafe-inline'"
     ,"script-src" => "'self' code.jquery.com cdn.ckeditor.com cdnjs.cloudflare.com stackpath.bootstrapcdn.com ajax.googleapis.com cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'"
     ,"object-src" => "'none'"
