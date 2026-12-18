@@ -87,6 +87,12 @@ upgraded too. If you reboot the server and Ravada is not running, do this:
     sudo systemctl enable rvd_front
 
 
+Step 7
+~~~~~~
+
+*OpenIDC authentication*: Since Ravada v2.4.8 it is required to configure also
+the `OIDC client ID settings <auth_openid.html>`_ if you are using it.
+
 Problems upgrading
 ----------------
 
