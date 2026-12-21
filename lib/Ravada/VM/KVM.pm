@@ -289,7 +289,7 @@ sub search_volume($self,$file,$refresh=0) {
     my ($name) = $file =~ m{.*/(.*)};
     $name = $file if !defined $name;
 
-    my $vol;
+    my @vol;
     for my $pool (_list_storage_pools($self->vm)) {
         next if !$pool->is_active;
         if ($refresh) {
@@ -301,10 +301,13 @@ sub search_volume($self,$file,$refresh=0) {
             }
             sleep 1;
         }
+        my $vol;
         eval { $vol = $pool->get_volume_by_name($name) };
         die $@ if $@ && $@ !~ /^libvirt error code: 50,/;
-        return $vol if $vol;
+        return $vol if $vol && !wantarray;
+        push @vol,($vol);
     }
+    return @vol if @vol;
 
     return $self->search_volume_re(qr(^$name$),$refresh);
 }
