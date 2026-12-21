@@ -2946,6 +2946,11 @@ sub _sql_insert_defaults($self){
                 ,value => '21:00'
             }
             ,{
+                id_parent => '/backend/auto_compact'
+                ,name => 'shutdown'
+                ,value => '0'
+            }
+            ,{
                 id_parent => '/backend'
                 ,name => 'limits'
                 ,value => undef

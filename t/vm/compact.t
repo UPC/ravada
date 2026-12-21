@@ -11,9 +11,62 @@ use feature qw(signatures);
 use lib 't/lib';
 use Test::Ravada;
 
+sub test_compact_shutdown($vm) {
+    my $domain = create_domain($vm);
+    $domain->add_volume(type => 'TMP' , format => 'qcow2', size => 1024 * 10)
+    if !$<;
+
+    rvd_back->setting("/backend/auto_compact",1);
+    is(rvd_back->setting("/backend/auto_compact"),1);
+
+    rvd_back->setting("/backend/auto_compact/shutdown",1);
+    is(rvd_back->setting("/backend/auto_compact/shutdown"),'1');
+
+    my $req = Ravada::Request->start_domain(
+        uid => user_admin->id
+        ,id_domain => $domain->id
+    );
+    wait_request();
+
+    my $domain_f = Ravada::Front::Domain->open($domain->id);
+    is($domain_f->_data('is_compacted'),0);
+
+    my $req2 = Ravada::Request->shutdown(
+        uid => user_admin->id
+        ,id_domain => $domain->id
+    );
+    my ($req_compact) = grep { $_->command eq 'compact' } $domain->list_requests(1);
+    ok($req_compact);
+    wait_request(debug => 0);
+
+    is($domain->_data('is_compacted'),1);
+    is($req_compact->status(),'done');
+
+    rvd_back->setting("/backend/auto_compact/shutdown",0);
+    is(rvd_back->setting("/backend/auto_compact/shutdown"),'0') or exit;
+
+    delete_request('start','start_domain','shutdown','shutdown_domain','compact');
+    $req = Ravada::Request->start_domain(
+        uid => user_admin->id
+        ,id_domain => $domain->id
+    );
+    wait_request(debug => 0);
+
+    $req2 = Ravada::Request->shutdown(
+        uid => user_admin->id
+        ,id_domain => $domain->id
+    );
+    ($req_compact) = grep { $_->command eq 'compact' } $domain->list_requests();
+    ok(!$req_compact) or exit;
+
+    remove_domain($domain);
+}
+
 sub test_compact($vm) {
     my $domain = create_domain($vm);
-    $domain->add_volume(type => 'TMP' , format => 'qcow2', size => 1024 * 10);
+    $domain->add_volume(type => 'TMP' , format => 'qcow2', size => 1024 * 10)
+    if !$<;
+
     is($domain->_data('is_compacted'),1) or exit;
     $domain->start(user_admin);
     is($domain->_data('is_compacted'),0) or exit;
@@ -148,17 +201,9 @@ sub test_compact_clone($vm) {
 #######################################################
 
 init();
+clean();
 
 test_settings();
-if ($>)  {
-    my $msg = "SKIPPED: Test must run as root";
-    diag($msg);
-    SKIP:{
-        skip($msg,113);
-    }
-    done_testing();
-    exit;
-}
 
 for my $vm_name (vm_names() ) {
     ok($vm_name);
@@ -173,6 +218,7 @@ for my $vm_name (vm_names() ) {
         skip($msg,10)   if !$vm;
 
         diag("test compact on $vm_name");
+        test_compact_shutdown($vm);
         test_compact_clone($vm);
         test_compact($vm);
     }

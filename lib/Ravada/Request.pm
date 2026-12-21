@@ -229,6 +229,7 @@ qw(
     list_isos
 );
 
+our $DELAY_COMPACT = 300;
 our $TIMEOUT_SHUTDOWN = 120;
 our $TIMEOUT_REBOOT = 20;
 
@@ -294,6 +295,8 @@ our %CMD_VALIDATE = (
     ,remove_hardware => \&_validate_remove_hardware
     ,start_domain => \&_validate_start_domain
     ,start => \&_validate_start_domain
+    ,shutdown_domain => \&_validate_shutdown_domain
+    ,shutdown => \&_validate_shutdown_domain
     ,add_hardware=> \&_validate_change_hardware
     ,change_hardware=> \&_validate_change_hardware
     ,remove_hardware=> \&_validate_change_hardware
@@ -948,6 +951,15 @@ sub _validate_start_domain($self) {
         next if $command eq 'start' && !$req->after_request();
         $self->after_request($req->id) if $req && $req->id < $self->id;
     }
+}
+
+sub _validate_shutdown_domain($self) {
+    Ravada::Request->compact(
+        uid => $self->arg('uid')
+        ,id_domain => $self->arg('id_domain')
+        ,keep_backup => 0
+        ,at => time + $DELAY_COMPACT
+    ) if Ravada::Front->setting("/backend/auto_compact/shutdown");
 }
 
 sub _validate_compact($self) {
