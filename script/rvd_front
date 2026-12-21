@@ -158,13 +158,31 @@ sub _security_policy() {
 
     my $config=$RAVADA->_settings_by_parent("/frontend/content_security_policy");
     my $all = ($config->{all} or '');
+    # The SSO/CAS login form is submitted to this application, whose
+    # response redirects to the external CAS server. Chromium applies
+    # form-action to that redirect, so allow the configured CAS origin
+    # (scheme/host/port of sso.url) in addition to 'self'.
+    my $form_action = "'self'";
+    my $ravada_config = $Ravada::CONFIG;
+    my $sso_url = (ref($ravada_config) eq 'HASH'
+        && exists($ravada_config->{sso})
+        && ref($ravada_config->{sso}) eq 'HASH')
+        ? $ravada_config->{sso}->{url} : undef;
+    if (defined $sso_url
+        && $sso_url =~ m{^(https?://(?:\[[0-9A-Fa-f:]+\]|[\w.\-]+)(?::\d+)?)}i) {
+        $form_action .= " $1";
+    }
     my %src = (
-    "default-src" => "'self' sha256- sha384 http: https: data:"
+    "default-src" => "'self'"
+    ,"img-src" => "'self' data: www.upc.edu img.shields.io app.readthedocs.org readthedocs.org hosted.weblate.org cdn.ckeditor.com"
     ,"style-src" => "'self' cdnjs.cloudflare.com stackpath.bootstrapcdn.com cdn.ckeditor.com cdn.jsdelivr.net use.fontawesome.com 'unsafe-inline'"
     ,"script-src" => "'self' code.jquery.com cdn.ckeditor.com cdnjs.cloudflare.com stackpath.bootstrapcdn.com ajax.googleapis.com cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'"
-    ,"object-src" => " 'self'"
+    ,"object-src" => "'none'"
     ,"media-src" => "'self'"
     ,"frame-src" => "'self'"
+    ,"frame-ancestors" => "'self'"
+    ,"base-uri" => "'self'"
+    ,"form-action" => $form_action
     ,"font-src" => "'self' data: use.fontawesome.com"
     ,"connect-src" => "'self'"
     );
@@ -186,11 +204,76 @@ sub _security_policy() {
     return $sec;
 }
 
+sub _secure_cookie {
+    my ($c) = @_;
+    if (defined $CONFIG_FRONT->{secure_cookies}) {
+        return $CONFIG_FRONT->{secure_cookies} ? 1 : 0;
+    }
+    # hypnotoad.proxy only enables forwarded-header handling; it does
+    # not by itself imply HTTPS (a plain-HTTP reverse proxy would make
+    # Secure cookies unusable). With proxy handling enabled Mojolicious
+    # derives is_secure from the trusted forwarded scheme, so rely on
+    # the request scheme rather than on the proxy setting alone.
+    return 1 if $c && $c->req->is_secure;
+    return 0;
+}
+
+sub _security_headers {
+    my ($c) = @_;
+    my $headers = $c->res->headers;
+    if (!$headers->content_security_policy) {
+        my $sec = eval { _security_policy() };
+        warn $@ if $@;
+        $headers->content_security_policy($sec) if $sec;
+    }
+    $headers->header('X-Content-Type-Options' => 'nosniff');
+    $headers->header('X-Frame-Options' => 'SAMEORIGIN');
+    $headers->header('X-XSS-Protection' => '1; mode=block');
+    $headers->header('Strict-Transport-Security'
+                     => 'max-age=31536000; includeSubDomains');
+}
+
+sub _harden_cookies {
+    my ($c) = @_;
+    eval {
+        return if !@{$c->res->headers->every_header('Set-Cookie')};
+        my @cookies = @{$c->res->cookies};
+        return if !@cookies;
+        for my $cookie (@cookies) {
+            $cookie->httponly(1);
+            if ($cookie->can('samesite') && !$cookie->samesite) {
+                $cookie->samesite('Lax');
+            }
+            $cookie->secure(1) if _secure_cookie($c);
+        }
+        # Mojo::Message::Response->cookies parses fresh objects from the
+        # header on every call, so the hardened cookies must be written back.
+        $c->res->headers->remove('Set-Cookie');
+        $c->res->cookies(@cookies);
+    };
+    warn $@ if $@;
+}
+
+hook before_dispatch => sub {
+    my $c = shift;
+    my $sessions = app->sessions;
+    $sessions->secure(_secure_cookie($c)) if $sessions->can('secure');
+    if ($sessions->can('samesite') && !$sessions->samesite) {
+        $sessions->samesite('Lax');
+    }
+};
+
+hook after_dispatch => sub {
+    my $c = shift;
+    _security_headers($c);
+    _harden_cookies($c);
+};
+
 hook before_routes => sub {
   my $c = shift;
 
-  my $sec = _security_policy();
-  $c ->res->headers->content_security_policy($sec);
+  _security_headers($c);
+  _harden_cookies($c);
 
   $USER = undef;
 
@@ -5566,6 +5649,8 @@ for my $route (@$routes){
 }
 
 app->secrets($CONFIG_FRONT->{secrets})  if $CONFIG_FRONT->{secrets};
+app->sessions->samesite('Lax') if app->sessions->can('samesite');
+app->sessions->secure(1) if _secure_cookie();
 app->start;
 __DATA__
 
