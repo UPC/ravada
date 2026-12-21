@@ -206,6 +206,7 @@ sub _security_policy() {
 
 sub _secure_cookie {
     my ($c) = @_;
+    return 0 if exists $ENV{MOJO_MODE} && $ENV{MOJO_MODE} =~ /^devel/;
     if (defined $CONFIG_FRONT->{secure_cookies}) {
         return $CONFIG_FRONT->{secure_cookies} ? 1 : 0;
     }
