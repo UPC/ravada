@@ -2861,6 +2861,11 @@ sub _sql_insert_defaults($self){
                 ,value => ''
             }
             ,{
+                id_parent => "/frontend/content_security_policy"
+                ,name => "img-src"
+                ,value => ''
+            }
+            ,{
                 id_parent => $id_frontend
                 ,name => 'auto_create_users'
                 ,value => 1
