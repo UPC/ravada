@@ -23,11 +23,9 @@ my $RVD_FRONT = Ravada::Front->new( @rvd_args
 
 my $USER = create_user('foo','bar', 1);
 
-add_ubuntu_minimal_iso();
-
 my %CREATE_ARGS = (
     Void => { id_iso => search_id_iso('Alpine'),       id_owner => $USER->id }
-    ,KVM => { id_iso => search_id_iso('Ubuntu % Minimal'),       id_owner => $USER->id }
+    ,KVM => { id_iso => search_id_iso('Alpine'),       id_owner => $USER->id }
     ,LXC => { id_template => 1, id_owner => $USER->id }
 );
 
@@ -160,9 +158,7 @@ for my $vm_name ( vm_names() ) {
     );
     ok($req, "Request $name not created");
 
-    $RVD_FRONT->wait_request($req);
-    $RVD_FRONT->wait_request($req);
-    $RVD_FRONT->wait_request($req);
+    wait_request();
 
     ok($req->status eq 'done',"Request for create $vm domain ".$req->status);
     ok(!$req->error,$req->error);
@@ -179,7 +175,7 @@ for my $vm_name ( vm_names() ) {
     my $ip = '127.0.0.1';
 
     $req = $RVD_FRONT->start_domain(name => $name, user =>  $USER, remote_ip => $ip);
-    $RVD_FRONT->wait_request($req,10);
+    wait_request();
     ok($req->status('done'),"Request ".$req->status);
     ok(!$req->error,"[$vm_name] Request start domain expecting no error, got '".$req->error
         ."'") or exit;
