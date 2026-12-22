@@ -3791,6 +3791,8 @@ sub expose($self, @args) {
         $restricted = ( delete $args{restricted} or 0);
 
         my $protocol_req = delete $args{protocol};
+        my $proto_req = delete $args{proto};
+        $protocol_req = $proto_req if !defined $protocol_req || !length $protocol_req;
         if (defined $protocol_req && length $protocol_req) {
             $protocol = lc($protocol_req);
             confess "Error: protocol must be tcp or udp, got '$protocol_req'"
@@ -3842,6 +3844,7 @@ sub exposed_port($self, $search, $value=undef, $protocol=undef) {
 
 sub _update_expose($self, %args) {
     my $id = delete $args{id_port};
+    $args{protocol} = delete $args{proto} if exists $args{proto};
     if (exists $args{protocol}) {
         if (defined $args{protocol} && length $args{protocol}) {
             $args{protocol} = lc($args{protocol});
@@ -4048,7 +4051,7 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
     $sth = $$CONNECTOR->dbh->prepare("UPDATE domain_ports set internal_ip=?"
             ." WHERE id_domain=? AND internal_port=? AND protocol=?"
     );
-    $sth->execute($internal_ip, $self->id, $internal_port);
+    $sth->execute($internal_ip, $self->id, $internal_port, $protocol);
 
     $self->_update_display_port_exposed($name, $local_ip, $public_port, $internal_port);
 
@@ -4320,6 +4323,7 @@ sub _close_exposed_port_client($self, $iptables, %port) {
                     D => 'FORWARD'
                     , p => $proto, m => $proto
                     , d => $ip{$key}
+                    , dport => $args{dport}
                     , j => $args{j}
                 );
                 push @delete , (s => $args{s}) if exists $args{s};
