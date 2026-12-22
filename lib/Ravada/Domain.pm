@@ -7756,11 +7756,17 @@ sub purge($self, $request=undef) {
     $self->_data( 'has_backups' => 0 );
 }
 
-sub _check_port($self, $port, $ip=$self->ip, $request=undef) {
-    my ($out, $err) = $self->_vm->run_command("nc","-z","-v","-w",1,$ip,$port);
+sub _check_port($self, $port, $ip=$self->ip, $request=undef, $protocol='tcp') {
+    my @cmd = ("nc", "-z", "-v", "-w", 1);
+    push @cmd, "-u" if $protocol eq 'udp';
+
+    my ($out, $err) = $self->_vm->run_command(@cmd, $ip, $port);
 
     return 1 if $err =~ /succeeded!/;
     return 0 if $err =~ /failed/;
+    
+    return 0 if $protocol eq 'udp' && $err !~ /\S/;
+
     warn $err;
     return 0;
 }
@@ -7805,13 +7811,12 @@ sub refresh_ports($self, $request=undef) {
     my $port_down = 0;
     my $msg = '';
     for my $port ($self->list_ports) {
-        my $is_tcp = ( !$port->{protocol} || $port->{protocol} eq 'tcp' );
-        if ($is_tcp) {
-            my $is_port_active;
+        my $protocol = lc($port->{protocol} || 'tcp');
+
+        if ($protocol eq 'tcp' || $protocol eq 'udp') {
+            my $is_port_active = 0;
             if ($is_active && $ip) {
-                $is_port_active = $self->_check_port($port->{internal_port}, $ip, $request);
-            } else {
-                $is_port_active = 0;
+                $is_port_active = $self->_check_port($port->{internal_port}, $ip, $request, $protocol);
             }
             $port_down++ if !$is_port_active;
             $sth_update->execute($is_port_active, $self->id, $port->{id});
@@ -7821,7 +7826,7 @@ sub refresh_ports($self, $request=undef) {
             $msg .= " , " if $msg;
             my $is_port_active_txt = "up";
             $is_port_active_txt = "down" if !$is_port_active;
-            $msg .= " $port->{internal_port}:$is_port_active_txt";
+            $msg .= " $port->{internal_port}/$protocol:$is_port_active_txt";
         }
 
         Ravada::Request->open_exposed_ports(
