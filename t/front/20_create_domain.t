@@ -17,9 +17,7 @@ my @rvd_args = (
 );
 
 my $RVD_BACK  = rvd_back( );
-my $RVD_FRONT = Ravada::Front->new( @rvd_args
-    , backend => $RVD_BACK
-);
+my $RVD_FRONT = Ravada::Front->new( @rvd_args );
 
 my $USER = create_user('foo','bar', 1);
 
