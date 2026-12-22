@@ -47,7 +47,7 @@ ent">
 </div> <!-- wrapper -->
 %= include $footer
 %= include 'bootstrap/scripts'
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js" integrity="sha384-TX/f1lZ1ZdNiOfK82U+1WdqZ2ROz/gZ1YoyFc8Dpf0ufPTgbFQHjAG1Ef1U5hGGo" crossorigin="anonymous"></script>
 
 </body>
 </html>
