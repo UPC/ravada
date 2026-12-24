@@ -257,7 +257,7 @@ sub test_enforce_limits {
         last if !$clone0_2 && !$clone0_f;
         Ravada::Request->refresh_machine(uid => user_admin->id
             ,id_domain =>  $clone->id, _force => 1);
-        wait_request(debug => 1);
+        wait_request(debug => 0);
     }
     my $clone0_2 = $vm->search_domain($clone_name);
     is($clone0_2, undef);
@@ -310,7 +310,7 @@ sub test_internal_shutdown {
 
         Ravada::Request->refresh_machine(uid => user_admin->id
             ,id_domain =>  $clone->id, _force => 1);
-        wait_request(debug => 1);
+        wait_request(debug => 0);
     }
 
     eval { $clone0_f = rvd_front->search_domain($clone_name) };

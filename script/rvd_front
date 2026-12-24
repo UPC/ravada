@@ -1182,10 +1182,12 @@ get '/node/shutdown/(:id).json' => sub {
     my $req = Ravada::Request->shutdown_node(
                 id_node => $c->stash('id')
                 ,at => $at
+                ,uid => $USER->id
     );
     Ravada::Request->connect_node(
                 id_node => $c->stash('id')
                 ,at => $at + 10
+                ,uid => $USER->id
     );
     return $c->render(json => {id_req => $req->id });
 };
