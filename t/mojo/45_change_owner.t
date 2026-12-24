@@ -47,6 +47,7 @@ sub test_change_owner($vm_name, $base) {
     my $clone2 = Ravada::Front::Domain->open($clone->id);
     is($clone2->_data('id_owner'), user_admin->id );
     remove_domain_and_clones_req($clone);
+
     $user->remove();
 }
 
@@ -66,12 +67,14 @@ $Test::Ravada::BACKGROUND=1;
 
 $t = Test::Mojo->new($SCRIPT);
 
+clean();
 for my $vm_name (@{rvd_front->list_vm_types} ) {
     mojo_login($t, user_admin->name,"$$ $$");
     my $base = mojo_clone_and_base($vm_name, $t);
     test_change_owner($vm_name, $base);
 }
 
+remove_old_domains_req(0); # 0=do not wait for them
 clean();
 end();
 done_testing();
