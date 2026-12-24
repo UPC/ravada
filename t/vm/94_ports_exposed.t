@@ -37,7 +37,7 @@ sub _import_base($vm) {
     }
 }
 
-sub test_expose_port($vm) {
+sub test_expose_port($vm, $proto=undef) {
 
     my $req_clone = Ravada::Request->clone(
         uid => user_admin->id
@@ -48,11 +48,14 @@ sub test_expose_port($vm) {
     my ($domain0) = $BASE->clones();
     my $domain = Ravada::Domain->open($domain0->{id});
     my ($internal_port, $name_port) = (22, 'ssh');
-    $domain->expose(
+    my @args = (
         port => $internal_port
         , name => $name_port
         , restricted => 1
     );
+    push @args, ( 'proto' => $proto ) if defined $proto;
+    $domain->expose(@args);
+    $proto = 'tcp' if !defined $proto;
 
     my $remote_ip1 = '10.0.0.1';
     my $remote_ip2 = '10.0.0.2';
@@ -87,11 +90,11 @@ sub test_expose_port($vm) {
     is($domain->_data('ports_exposed'),2);
 
     my @out_nat = split /\n/, `iptables-save -t nat`;
-    my @prerouting= (grep /--to-destination $internal_ip:22/, @out_nat);
+    my @prerouting= (grep /-p $proto -m $proto.*--to-destination $internal_ip:22/, @out_nat);
     is(scalar(@prerouting),1);
     my @out= split /\n/, `iptables-save`;
-    my @forward = (grep /-s $remote_ip1\/32 -d $internal_ip.* --dport 22.*-j ACCEPT/, @out);
-    is(scalar(@forward),1,"-s $remote_ip1\/32 -d $internal_ip.* --dport 22.*-j ACCEPT") or die $domain->name." ". Dumper([grep /FORWARD/,@out]);
+    my @forward = (grep /-s $remote_ip1\/32 -d $internal_ip\/32 -p $proto -m $proto --dport 22 -j ACCEPT/, @out);
+    is(scalar(@forward),1,"-s $remote_ip1\/32 -d $internal_ip\/32 -p $proto -m $proto --dport 22 -j ACCEPT") or die $domain->name." ". Dumper([grep /FORWARD/,@out]);
 
     # test open from another ip
     Ravada::Request->open_exposed_ports(
@@ -121,8 +124,8 @@ sub test_expose_port($vm) {
     @prerouting= (grep /--to-destination $internal_ip:22/, @out_nat);
     is(scalar(@prerouting),0);
     @out= split /\n/, `iptables-save`;
-    @forward = (grep /-s $remote_ip2\/32 -d $internal_ip.* --dport 22.*-j ACCEPT/, @out);
-    is(scalar(@forward),0,"-s $remote_ip2\/32 -d $internal_ip.* --dport 22.*-j ACCEPT") or die $domain->name." ". Dumper([grep /FORWARD/,@out]);
+    @forward = (grep /-s $remote_ip2\/32 -d $internal_ip\/32 -p $proto -m $proto --dport 22.*-j ACCEPT/, @out);
+    is(scalar(@forward),0,"-s $remote_ip2\/32 -d $internal_ip\32 -p $proto -m $proto --dport 22.*-j ACCEPT") or die $domain->name." ". Dumper([grep /FORWARD/,@out]);
     is($domain->_data('ports_exposed'),0);
 
     remove_domain($domain0);
@@ -160,6 +163,8 @@ SKIP: {
 
           diag("testing $vm_name");
           _import_base($vm);
+          test_expose_port($vm,'udp');
+          test_expose_port($vm,'tcp');
           test_expose_port($vm);
       }
 }
