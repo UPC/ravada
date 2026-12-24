@@ -902,6 +902,7 @@ get '/node/host_device/remove/(:id)' => sub($c) {
 
 get '/list_routes.json' => sub {
     my $c = shift;
+    return access_denied($c) unless $USER->is_admin;
     $c->render(json => [ Ravada::Route->list_networks ]);
 };
 
@@ -924,6 +925,7 @@ get '/v2/vm/list_networks/(:id_vm)' => sub {
 };
 
 get '/route/info/#id' => sub($c) {
+    return access_denied($c) unless $USER->is_admin;
     my $sth = $RAVADA->_dbh->prepare("SELECT * from networks WHERE id=?");
     $sth->execute($c->stash('id'));
     my $row = $sth->fetchrow_hashref;
@@ -931,6 +933,7 @@ get '/route/info/#id' => sub($c) {
 };
 
 get '/v2/route/remove/#id' => sub($c) {
+    return access_denied($c) unless $USER->is_admin;
     my $sth = $RAVADA->_dbh->prepare("DELETE from networks WHERE id=?");
     $sth->execute($c->stash('id'));
     $USER->send_message("Network ".$c->stash('id')." removed");

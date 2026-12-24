@@ -545,6 +545,16 @@ sub  _search_public_base() {
     return $id;
 }
 
+sub test_auth_route_deny($t, $id_route) {
+    my ($user,$pass) = ( user->name,"$$ $$");
+    mojo_login($t, $user, $pass);
+
+    $t->get_ok("/list_routes.json")->status_is(403);
+
+    $t->get_ok("/route/info/$id_route")->status_is(403);
+    $t->get_ok("/v2/route/remove/$id_route")->status_is(403);
+}
+
 sub test_auth_routes($t) {
 
     mojo_logout($t);
@@ -574,6 +584,10 @@ sub test_auth_routes($t) {
         $t->post_ok('/v2/route/set',json =>  {id => $id_network , $a => 2 })->status_is(403);
         $t->post_ok('/v2/route/set',json =>  { $a => 3 })->status_is(403);
     }
+
+    test_auth_route_deny($t, $found->{id});
+
+    mojo_login($t, $USERNAME, $PASSWORD);
     $t->get_ok('/v2/route/remove/'.$id_network)->status_is(200);
 }
 
