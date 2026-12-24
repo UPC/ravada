@@ -35,11 +35,6 @@ has 'config' => (
 has 'connector' => (
         is => 'rw'
 );
-has 'backend' => (
-    is => 'ro',
-    isa => 'Ravada'
-
-);
 
 has 'fork' => (
     is => 'rw'
@@ -936,7 +931,8 @@ sub list_bases_network($self, $id_network) {
             ." WHERE id_domain=? AND id_network=? "
     );
 
-    $sth = $CONNECTOR->dbh->prepare("SELECT * FROM domains where is_base=1 " 
+    $sth = $CONNECTOR->dbh->prepare("SELECT id,name,is_base,is_public,is_volatile "
+        ." FROM domains where is_base=1 "
         ." ORDER BY name");
     $sth->execute();
     my @bases;
@@ -998,14 +994,6 @@ sub wait_request {
     my $req = shift or confess "Missing request";
 
     my $timeout = ( shift or $TIMEOUT );
-
-    if ( $self->backend ) {
-        if ($self->fork ) {
-            $self->backend->process_requests();
-        } else {
-            $self->backend->_process_requests_dont_fork();
-        }
-    }
 
     for ( 1 .. $timeout ) {
         last if $req->status eq 'done';

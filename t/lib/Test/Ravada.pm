@@ -57,7 +57,6 @@ create_domain
     remote_node
     remote_node_2
     remote_node_shared
-    add_ubuntu_minimal_iso
     create_ldap_user
     connector
     init_ldap_config
@@ -268,24 +267,6 @@ sub arg_create_dom {
     $ret{options} = \%options;
 
     return %ret;
-}
-
-sub add_ubuntu_minimal_iso {
-    my $distro = 'bionic_minimal';
-    my %info = ($distro => {
-        name => 'Ubuntu Bionic Minimal'
-        ,url => 'http://archive.ubuntu.com/ubuntu/dists/bionic/main/installer-i386/current/images/netboot/mini.iso'
-        ,xml => 'bionic-i386.xml'
-        ,xml_volume => 'bionic32-volume.xml'
-        ,rename_file => 'ubuntu_bionic_mini.iso'
-        ,arch => 'i686'
-        ,md5 => 'c7b21dea4d2ea037c3d97d5dac19af99'
-    });
-    my $device = "/var/lib/libvirt/images/".$info{$distro}->{rename_file};
-    if ( -e $device ) {
-        $info{$distro}->{device} = $device;
-    }
-    $RVD_BACK->_update_table('iso_images','name',\%info);
 }
 
 sub vm_names {
@@ -800,7 +781,7 @@ sub _discover() {
                     $domain = rvd_front->search_domain($name);
                     last if $domain;
                     sleep 1;
-                    wait_request(debug => 1);
+                    wait_request(debug => 0);
                 }
                 eval {
                     $sth_instances->execute($domain->id, $id_vm);
@@ -1105,8 +1086,17 @@ sub mojo_clean($wait=1) {
 }
 
 sub mojo_check_login( $t, $user=$MOJO_USER , $pass=$MOJO_PASSWORD ) {
-    $t->ua->get("/user.json");
-    return $user if $t->tx && $t->tx->res->code =~ /^(101|200|302)$/;
+    if (!defined $MOJO_USER) {
+        $MOJO_USER = $user;
+        $MOJO_PASSWORD = $pass;
+    }
+    $t->get_ok("/user.json") if $user;
+    if ($user && $t->tx && $t->tx->res->code =~ /^(101|200|302)$/ ) {
+        my $info;
+        eval { $info = decode_json($t->tx->res->body) };
+        warn $@ if $@;
+        return $user if $info && ref($info) && ref($info) eq 'HASH' && $info->{name} eq $user;
+    }
     mojo_login($t, $user,$pass);
     return $user;
 }
@@ -1221,6 +1211,16 @@ sub wait_mojo_request($t, $url) {
 }
 
 sub clone($base, $uid) {
+    if (ref($uid)) {
+        $uid = $uid->id
+    }
+    if (!$base->is_base) {
+        Ravada::Request->prepare_base(
+                   uid => user_admin->id
+            ,id_domain => $base->id
+        );
+        wait_request( debug => 0 );
+    }
     my $name = new_domain_name();
     my $req = Ravada::Request->clone(
                uid => $uid
