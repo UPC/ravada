@@ -122,10 +122,10 @@ our %VALID_ARG = (
     ,set_time => { uid => 1, id_domain => 1 }
     ,rsync_back => { uid => 1, id_domain => 1, id_node => 1 }
     # ports
-    ,expose => { uid => 1, id_domain => 1, port => 1, name => 2, restricted => 2, id_port => 2}
-    ,remove_expose => { uid => 1, id_domain => 1, port => 1}
+    ,expose => { uid => 1, id_domain => 1, port => 1, name => 2, restricted => 2, id_port => 2, protocol=> 2}
+    ,remove_expose => { uid => 1, id_domain => 1, port => 1, protocol => 2}
     ,open_exposed_ports => {uid => 1, id_domain => 1, remote_ip => 2 }
-    ,close_exposed_ports => { uid => 1, id_domain => 1, port => 2, clean => 2 }
+    ,close_exposed_ports => { uid => 1, id_domain => 1, port => 2, clean => 2, protocol => 2}
     # Virtual Managers or Nodes
     ,refresh_vms => { _force => 2, timeout_shutdown => 2, uid => 1 }
 
