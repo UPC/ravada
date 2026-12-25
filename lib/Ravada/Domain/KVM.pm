@@ -3,7 +3,7 @@ package Ravada::Domain::KVM;
 use warnings;
 use strict;
 
-=head2 NAME
+=head1 NAME
 
 Ravada::Domain::KVM - KVM Virtual Machines library for Ravada
 
@@ -118,6 +118,8 @@ sub BUILD {
     $self->readonly( $arg->{readonly} or 0);
 }
 
+
+=head1 METHODS
 
 =head2 name
 
