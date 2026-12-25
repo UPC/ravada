@@ -704,6 +704,12 @@ sub free_disk($self, $storage_pool = undef) {
     die "Not found";
 }
 
+=head1 NAME
+
+Ravada::VM::Void - Virtual machine manager for the Void backend
+
+=head1 METHODS
+
 =head2 file_exists
 
 Returns true if the file exists in this virtual manager storage

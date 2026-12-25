@@ -16,6 +16,12 @@ with 'Ravada::NetInterface';
 #
 sub type { return 'void' };
 
+=head1 NAME
+
+Ravada::NetInterface::Void - Network interfaces on the Void backend
+
+=head1 METHODS
+
 =head2 xml_source
 
     Returns the XML for the network Interface

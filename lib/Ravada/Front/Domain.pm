@@ -3,9 +3,9 @@ package Ravada::Front::Domain;
 use warnings;
 use strict;
 
-=head2 NAME
+=head1 NAME
 
-Ravada::Front::Domain - Frontent domain information for Ravada
+Ravada::Front::Domain - Frontend domain information for Ravada
 
 =cut
 

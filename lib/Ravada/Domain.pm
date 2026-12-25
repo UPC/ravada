@@ -1037,6 +1037,8 @@ Prepares the virtual machine as a base:
 
 =item * stores the virtual machine template for the clones
 
+=back
+
 =cut
 
 sub prepare_base($self, $with_cd) {
@@ -2651,6 +2653,8 @@ are kept untouched.
 =item * tmp/swap : cleaned to the initial state
 
 =item * data : nothing gets removed
+
+=back
 
 =cut
 
@@ -6997,6 +7001,8 @@ Arguments is a named list
 
 =item * last : if this grant matches it stops looking
 
+=back
+
 =cut
 
 sub grant_access($self, %args) {
@@ -8590,12 +8596,14 @@ sub _volatile_active($self) {
 
 }
 
-=pod check_grace
+=head2 check_grace
 
-Argument: type of grace to check
+    my $expired = $domain->check_grace($type);
 
-Returns: 1 if we reached the end of grace time
-         0 if dont
+Checks the named activity counter over the shutdown grace period.
+Returns 0 if there was activity and 1 otherwise. A disabled grace period
+or a missing status file also returns 1. Returns C<undef> if there is
+insufficient history or the counter is unknown.
 
 =cut
 
