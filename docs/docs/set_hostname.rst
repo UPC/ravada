@@ -2,7 +2,7 @@ Set Hostname
 ============
 
 The hostname of a virtual machine can be changed on startup. The name of
-the virtual domain is passed in a smbios string and can be used to rename.
+the virtual domain is passed in a smbios string and can be used to rename it.
 
 It is advisable to change the hostname specially if the Virtual Machine
 mounts an NFS directory. The NFS server may see all clones as the same and
