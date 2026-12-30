@@ -88,7 +88,7 @@ our %VALID_ARG = (
     ,set_driver => {uid => 1, id_domain => 1, id_option => 1}
     ,hybernate=> {uid => 1, id_domain => 1, check => 2}
     ,hibernate=> {uid => 1, id_domain => 1, check => 2}
-    ,download => {uid => 2, id_iso => 1, id_vm => 2, vm => 2, verbose => 2, delay => 2, test => 2}
+    ,download => {uid => 1, id_iso => 1, id_vm => 2, vm => 2, verbose => 2, delay => 2, test => 2}
     ,refresh_storage => { id_vm => 2, uid => 1 }
     ,list_storage_pools => { id_vm => 1 , uid => 1, data => 2 }
     ,active_storage_pool => { uid => 1, id_vm => 1, name => 1, value => 1}
@@ -213,6 +213,7 @@ qw(
     remove_base_vm
     rsync_back
     cleanup
+    download
     list_host_devices
     list_storage_pools
     refresh_machine
@@ -587,6 +588,10 @@ sub _check_args {
     for (qw(at after_request after_request_ok retry _no_duplicate _force uid)) {
         $valid_args->{$_}=2 if !exists $valid_args->{$_};
     }
+    $valid_args->{uid} = 1 unless
+        (exists $valid_args->{uid} && $valid_args->{uid} == 1)
+        || (exists $valid_args->{id_owner} && $valid_args->{id_owner} == 1)
+    ;
 
     confess "Unknown method $sub" if !$valid_args;
     for (keys %{$args}) {
@@ -745,12 +750,12 @@ sub _duplicated_request($self=undef, $command=undef, $args=undef) {
         next if $self && $self->id && $self->id == $id;
 
         my $args_found_d = decode_json($args_found);
-        delete $args_found_d->{uid};
         delete $args_found_d->{at};
         delete $args_found_d->{status};
         delete $args_found_d->{timeout};
 
         next if join(".",sort keys %$args_d) ne join(".",sort keys %$args_found_d);
+
         my $args_d_s = join(".",map { $args_d->{$_} } sort keys %$args_d);
         my $args_found_s = join(".",map {$args_found_d->{$_} } sort keys %$args_found_d);
 
@@ -1930,6 +1935,34 @@ sub requirements_done($self) {
     return $ok;
 }
 
+sub _requirements($self) {
+    my $after_request = $self->after_request();
+    my $after_request_ok = $self->after_request_ok();
+
+    $after_request = [] if !defined $after_request;
+    $after_request_ok = [] if !defined $after_request_ok;
+
+    $after_request = [ $after_request ] unless ref($after_request) eq 'ARRAY';
+    $after_request_ok = [ $after_request_ok ] unless ref($after_request_ok) eq 'ARRAY';
+
+    my @reqs = ( @$after_request, @$after_request_ok );
+    for my $id ( @reqs ) {
+        my $req_sub = Ravada::Request->open($id);
+        next if !$req_sub;
+        my @reqs_sub = $req_sub->_requirements();
+        push @reqs,(@reqs_sub) if @reqs_sub;
+    }
+    return @reqs;
+}
+
+sub _deep_recursion($self, $id_req) {
+    my $req = Ravada::Request->open($id_req);
+    for my $id ($req->_requirements) {
+        return 1 if $id == $self->id
+    }
+    return 0;
+}
+
 =head2 redo
 
     Set the request to be executed again
@@ -1996,6 +2029,32 @@ sub remove($status, %args) {
         $sth_del->execute($row->{id});
     }
 }
+sub _push($value, $id) {
+    my $list = $value;
+    $list = [$list] if !ref($list);
+
+    my @id = ($id);
+    if (ref($id)) {
+        @id = @$id;
+    }
+    my %dupe = map { $_ => 1 } @$list;
+    for my $new (@id) {
+        push @$list,($new) if !$dupe{$new}++;
+        #confess "Duplicated $new " if $dupe{$new}++;
+    }
+    return $list;
+}
+
+sub _data_after_request($self, $field, $value) {
+
+    confess "Error: request $value deep recursion in request ".$self->id." ".$self->command."\n"
+    if $self->_deep_recursion($value);
+
+    my $prev_req_id = $self->{_data}->{$field};
+    $value = _push($prev_req_id, $value) if $prev_req_id;
+
+    return $value;
+}
 
 sub _data($self, $field, $value=undef) {
     if (defined $value
@@ -2007,6 +2066,9 @@ sub _data($self, $field, $value=undef) {
     ) {
         confess "ERROR: field $field is read only"
             if $FIELD_RO{$field};
+
+        $value = $self->_data_after_request($field, $value)
+        if $field =~ /^after_request/;
 
         $self->{_data}->{$field} = $value;
         my $sth = $$CONNECTOR->dbh->prepare(
