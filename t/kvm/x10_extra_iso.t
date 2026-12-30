@@ -21,6 +21,10 @@ sub test_extra_isos($vm) {
         next if !$iso->{extra_iso};
         my @url = $vm->_search_url_file($iso->{extra_iso});
         ok(scalar(@url));
+        if ( exists $iso->{options}->{machine} && $iso->{options}->{machine} eq 'pc-q35' ) {
+            $iso->{options}->{machine} = $vm->_find_machine_type(
+                $iso->{arch},$iso->{options}->{machine});
+        }
         my $name = new_domain_name();
         my $req = Ravada::Request->create_domain(
             name => $name
@@ -28,6 +32,7 @@ sub test_extra_isos($vm) {
             ,vm => $vm->type
             ,id_iso => $iso->{id}
             ,iso_file => "/var/tmp/a.iso"
+            ,options => $iso->{options}
         );
         wait_request();
         my $domain = rvd_back->search_domain($name);

@@ -15,7 +15,6 @@ my $RVD_BACK = rvd_back($CONFIG_FILE);
 my $RVD_FRONT = Ravada::Front->new(
     config => $CONFIG_FILE
     , connector => connector()
-    , backend => $RVD_BACK
 );
 
 my $USER = create_user('foo','bar', 1);

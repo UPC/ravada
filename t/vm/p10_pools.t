@@ -370,7 +370,7 @@ sub test_remove_clone($vm) {
     wait_request( debug => 0);
     is($req->status, 'done');
 
-    my $req_refresh = Ravada::Request->refresh_vms( _no_duplicate => 1);
+    my $req_refresh = Ravada::Request->refresh_vms(uid => user_admin->id, _no_duplicate => 1);
     wait_request( debug => 0);
     is($req_refresh->status, 'done');
 

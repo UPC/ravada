@@ -1,35 +1,62 @@
+% my $locale = stash('language') || (stash('i18n') ? stash('i18n')->{language} : 'en');
+% my %sri_locale_angular = (
+%    'ar' => 'sha384-A8DzqksKGkgbJZNuIjxmSWIvwYbkS5yucWxopflaUWQVMkRb52gXq5oGENOvWuu3'
+%   ,'ca' => 'sha384-pnFi7l9qcmutbaAc7VjXmDyrMas2Pk5R0pn1TLOhwbN1Vf1cbgI9m0Mo//sUXVDO'
+%   ,'cs' => 'sha384-zDAvue4Vtkh8hIhjDmqYjqGzXg4/hw1DfNNlWXT0g/ZpIgw6D2qeFnH6qmDKxDkm'
+%   ,'de' => 'sha384-8WxFMu4MSQEdkTMBQHcrIaK5MefaR3vcNuvCNEInmbL5KrTh/ENmxj6H5nQ9AWg7'
+%   ,'en' => 'sha384-+CSGjJqOavTJKIzSEaYwGhcjzXOFrIQvykbE/bXJNCicI3Flf5C+9tyQegBKkA0o'
+%   ,'es' => 'sha384-h5tJwQaRX9xTCsP9NiTDebwdQ8hB6JCz4THedoZZppPHM1i7/mf3EQ+fbd0vcM2+'
+%   ,'eu' => 'sha384-MjEcXMJlTYeYCo4T8vJTbYQ2ZifZHCNowkQMb83fd0MQOZ67IoQLt5SfNh7oq/bN'
+%   ,'fa' => 'sha384-ZGzrDARL+LzrbMe1NIZijDYY9H+3O4AAwXsoH7sRT5/L582IOZD/ACXzqwWqkHwd'
+%   ,'fr' => 'sha384-+gkTP3X+MUb+Z0dCY3JzZOFVNAfj2j67XyR3gcyWaLgerFZGBks6AR72CKrANi6w'
+%   ,'gl' => 'sha384-5wzdlLMkW02pPHlBfzDRqVrE9egevCwttdHMA6g4C16ksMP9gaZ7A4AT8wrYss6E'
+%   ,'he' => 'sha384-BuSJ7Km+QRxz+mfPB0SEDJnUXkSqUH3Nf3xhJUVkyIs8KJ4wzV0aLSBDLzUbQspU'
+%   ,'hi' => 'sha384-0a/gLGr6VK/xSM0ApKXIThE6uwrctix+iBTDNG5y42PNzCdp6dcue1a84zWj/U2U'
+%   ,'id' => 'sha384-E74Nh8MWfy6lsXPsDGSwcIV2i93Na5cYtQ9w9koiuQe3fCQD0bCoVOpdBA9RPnYE'
+%   ,'it' => 'sha384-nRKACq7ybxiNBToXGzSvIdt/VGxexoODD1J2zrEIXT8BoUJo3+SY4lXUdNoQAd/X'
+%   ,'ja' => 'sha384-6z7VP+jm2xf1HLm4TwWVIn6etPDzE3/guaxDqHqv/tDI5f+M8XGPEDnXaDRz6xNq'
+%   ,'ko' => 'sha384-ZxJqoB1BemVUHg5vkandD1RQYVrDQC8MbOX3itsKWuGGkS7qEG0WrGdGNcoWE/Vg'
+%   ,'ms' => 'sha384-RoALHGZunH+DCcEW8krJTNMU8tOf1FIrx4jITbJ2M1D1GP7GV6mClrOEH6rhy81x'
+%   ,'nb-no' => 'sha384-NbKUrtTxodKMhFKlvOjEaSuqwUk1/pGMTmGnDfLfUUvYutCBwqmlAns0xPqqDYRk'
+%   ,'pt' => 'sha384-HCKQmAorq+VAhHVZQPVXg67h/hs6oE35+px2Tm/yfdr0wNOJttC0dl6F5+lmvpWN'
+%   ,'ru' => 'sha384-tSvpnetMzJjbwY20HSgq8+m/o5eOxhlw7NqpCWJyB82LpAU5SiCt/AY6EN3HlLbn'
+%   ,'tr' => 'sha384-rqlBZwsDeM/RvraPgc45r8/FgZTGmATUOVPscbdoVhbBRc7N2Psa89QDrjmuMkij'
+%   ,'vi' => 'sha384-kUPkwV3q5xmXBxw+L3NLdDrEk9Md3GIYJ9wor1npYoEj3iUUQfhMQ5Z/Armm+FIV'
+%   ,'zh-cn' => 'sha384-Nvu9Qzh02qe3z9zNEZjvdZxINCpRVf6AvjeNaeI3zLK63JagCKuFuwZBeX7yBCPF'
+% );
+% my $sri_locale = $sri_locale_angular{lc($locale)};
 % if ( !$fallback ) {
 <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" integrity="sha256-4+XzXVhsDmqanXGHaHvgh1gMQKX40OUvDEBTu8JcmNs=" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
 
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/angular-i18n/1.8.2/angular-locale_<%= stash('language') || (stash('i18n') ? stash('i18n')->{language} : 'en') %>.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js" integrity="sha384-c+qsMuWimzoMxDpSd67QtX89Nctaxh/CBMTgEnKrTahfMz1HgjjwqrzEGYXMZxYi" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/angular-i18n/1.8.2/angular-locale_<%= $locale %>.js"<%== $sri_locale ? ' integrity="'.$sri_locale.'" crossorigin="anonymous"' : '' %>></script>
 
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-resource.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-animate.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-aria.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-messages.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-resource.min.js" integrity="sha384-2rZIThu6LCNDABjyKzqNi65Jb//cAjMwyeLkAX6mEBKcH1YbjhfTa/ENNSgJ1tWh" crossorigin="anonymous"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-animate.min.js" integrity="sha384-l+L0nljMeJQ9XO6ThowmWPwXN3HPipPtsoKOiAECuIJwMOUSY0iAbK7aJsshDIO4" crossorigin="anonymous"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-aria.min.js" integrity="sha384-d/9CutZfHubux1S3EkI6oiNvCT+MOOdE7Zzg+pYbW9CbkgID7bydFzqu/a0DWDau" crossorigin="anonymous"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-messages.min.js" integrity="sha384-l1pXlwfEWeBiBGOSy/WaX86UiX1RCusPBeP2yvtUBfVZWF9YW04GLFS+uwA1WF2p" crossorigin="anonymous"></script>
 
-<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-sanitize.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/angular_material/1.1.0/angular-material.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/ui-bootstrap4@3.0.6/dist/ui-bootstrap-tpls.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-sanitize.min.js" integrity="sha384-/G5zCbSJs7GzXtst3FwX16/gQsi8lztmdg4ufPJKUIKjFRzMBhWtybyg1UUEgEUG" crossorigin="anonymous"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angular_material/1.1.0/angular-material.min.js" integrity="sha384-HQxGqBeUYrKXtcZ/rQXqlv9m35Uowtk6Q1qPv6+NWZKHE8ZBed1EluIYzjzu92pB" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/ui-bootstrap4@3.0.6/dist/ui-bootstrap-tpls.js" integrity="sha384-BX2ja09DimwtAZ25iZXcM5wMB9btsSIbvzQ3qPfvNKTlh/lBoYo1lmNDLsJQ5LqW" crossorigin="anonymous"></script>
 
-<script src="//cdnjs.cloudflare.com/ajax/libs/raphael/2.1.0/raphael-min.js"></script>
-<script src="//cdnjs.cloudflare.com/ajax/libs/morris.js/0.5.1/morris.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/raphael/2.1.0/raphael-min.js" integrity="sha384-8XEfPUNnHyHtKtNgJfkQXsUtG2EfGr/HG4+bFNBMuBn/Cyr+oNDNEWM2m62MS2Ma" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/morris.js/0.5.1/morris.min.js" integrity="sha384-MrrVsMWyWD/58C8bLi2HA+haFjprTcQgAi/RIkF+Pu93ugZuKEZErN84oJiuRtJa" crossorigin="anonymous"></script>
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/intro.js/2.7.0/intro.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/intro.js/2.7.0/intro.js" integrity="sha384-NKCEshHjQT3VeJWXuf+kVdzGXHMSbIAAileXZ6sWpBKJALYeMnt9+PbUn0ztvb8B" crossorigin="anonymous"></script>
 <!-- booking module -->
-    <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/fullcalendar@5.1.0/main.css">
-    <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/clockpicker@0.0.7/dist/bootstrap-clockpicker.min.css">
-    <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/angularjs-toast@latest/angularjs-toast.css">
-    <script src="//cdn.jsdelivr.net/npm/angularjs-toast@latest/angularjs-toast.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/fullcalendar@5.1.0/main.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/fullcalendar-scheduler@5.1.0/locales-all.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/moment@2.27.0/min/moment-with-locales.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/angular-moment@1.3.0/angular-moment.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/clockpicker@0.0.7/dist/bootstrap-clockpicker.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.1.0/main.css" integrity="sha384-+lfwfD4KrSj9tHYUbACNfODSCvWV0YiA94NcjdonPEfPwcHGBfc45cv0kDbW2ri+" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/clockpicker@0.0.7/dist/bootstrap-clockpicker.min.css" integrity="sha384-fULKZehPeHoKyeNqI8myaFqxS3eNIQ9aRfHVP0r4hc+Dl9FD1rDykmoFQMLzOf0U" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/angularjs-toast@4.0.1/angularjs-toast.css" integrity="sha384-yxcQKMSAVwSX65ShA0FWNwW2L0A7KfLNzYfN76PvGNpiY6EJkS89OSNLm3XP0f9u" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/angularjs-toast@4.0.1/angularjs-toast.js" integrity="sha384-eqe1/s/jJzY/lEdz1l4Foy8F53tNlsXPR+0l37e96lj5OkEs5CNnAlNZ7E2yFghv" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.1.0/main.min.js" integrity="sha384-HLCYCdOSbLnyu3tAg0F/epoDl+wA0czsZxxfnH8C0FV2FClec+nrxC6RQZrfkSTG" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar-scheduler@5.1.0/locales-all.min.js" integrity="sha384-2jtDSTusiYjiy8uxxTFOl05jWfR3rTUEOYWMlTKNbeTmCBW5Vm4snhKPlo4RAElT" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.27.0/min/moment-with-locales.min.js" integrity="sha384-ODWD+RQEy/2oR5acdH1QaWIA7s9z5/ZJOE89uKPdi0lPIn2uxB/uuTa/aU+B9DG3" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/angular-moment@1.3.0/angular-moment.min.js" integrity="sha384-+weDsZnI30sBgOP7m5JhgIaeS3iNVxw3yr6HaTtqDTXBlceCJd5ODBJcoSfvacQP" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/clockpicker@0.0.7/dist/bootstrap-clockpicker.min.js" integrity="sha384-7w+mE+ZNPmNQegE9Wo/noaFBle/gIgQ0XQlxHmcEXxQ8vaJ2KSV9Xi6RvL7H7NVw" crossorigin="anonymous"></script>
 <!-- end booking module -->
 % } else {
 <script src="/fallback/jquery/jquery-3.5.1.slim.min.js"></script>
@@ -37,7 +64,7 @@
 <script src="/fallback/bootstrap.min.js"></script>
 
 <script src="/fallback/angular-1.8.2/angular.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/angular-i18n/1.8.2/angular-locale_<%= stash('language') || (stash('i18n') ? stash('i18n')->{language} : 'en') %>.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/angular-i18n/1.8.2/angular-locale_<%= $locale %>.js"<%== $sri_locale ? ' integrity="'.$sri_locale.'" crossorigin="anonymous"' : '' %>></script>
 
 <script src="/fallback/angular-1.8.2/angular-resource.min.js"></script>
 <script src="/fallback/angular-1.8.2/angular-animate.min.js"></script>

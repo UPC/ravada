@@ -77,6 +77,22 @@ for my $entry (split /;/,$header) {
 
 like($csp{'default-src'},qr/$exp_all/);
 like($csp{'default-src'},qr/$exp_default/);
+unlike($csp{'default-src'},qr{http:});
+unlike($csp{'default-src'},qr{sha256-\s});
+
+is($t->tx->res->headers->header('X-Content-Type-Options'), 'nosniff');
+is($t->tx->res->headers->header('X-Frame-Options'), 'SAMEORIGIN');
+is($t->tx->res->headers->header('X-XSS-Protection'), '1; mode=block');
+like($t->tx->res->headers->header('Strict-Transport-Security')
+    , qr/max-age=31536000/);
+
+my ($session_cookie) = grep { $_->name eq 'mojolicious' }
+    @{$t->ua->cookie_jar->all};
+ok($session_cookie, 'session cookie present');
+ok($session_cookie->httponly, 'session cookie HttpOnly')
+    if $session_cookie;
+is($session_cookie->samesite, 'Lax', 'session cookie SameSite=Lax')
+    if $session_cookie && $session_cookie->can('samesite');
 
 $sth->execute($settings->{frontend}->{content_security_policy}->{id});
 

@@ -115,7 +115,7 @@
                     <span ng-show="port.is_active && domain.ports_exposed == 2" class="badge badge-info"><%=l 'up' %></span>
                     </td>
                     <td align="left">
-                    <b>{{port.name}}</b>
+                                        <b>{{port.name}}</b>({{port.protocol}})
                     </td>
                     <td>
                         <span ng-class='{"loading": !request_open_ports_done || !domain.ip }'>

@@ -3401,12 +3401,12 @@ sub _copy_volumes($self, $copy) {
 sub _copy_ports($base, $copy) {
     my %port_already;
     for my $port ( $copy->list_ports ) {
-        $port_already{$port->{internal_port}}++;
+        $port_already{ ($port->{protocol} or 'tcp')."/".$port->{internal_port} }++;
     }
 
     for my $port ( $base->list_ports ) {
         my %port = %$port;
-        next if $port_already{$port->{internal_port}};
+        next if $port_already{ ($port->{protocol} or 'tcp')."/".$port->{internal_port} };
         delete @port{'id','id_domain','public_port','is_secondary','is_active'};
         $copy->expose(%port);
     }
@@ -3758,11 +3758,12 @@ sub add_volume_swap {
 
 =head2 expose
 
-Expose a TCP port from the domain
+Expose a TCP or UDP port from the domain
 
 Arguments:
  - number of the port
  - optional name
+ - optional protocol: tcp (default) or udp.
 
 Returns: public ip and port
 
@@ -3770,6 +3771,7 @@ Returns: public ip and port
 
 sub expose($self, @args) {
     my ($id_port, $internal_port, $name, $restricted);
+    my $protocol = 'tcp';
     if (scalar @args == 1 ) {
         $internal_port=shift @args;
     } else {
@@ -3790,12 +3792,21 @@ sub expose($self, @args) {
         $name = delete $args{name};
         $restricted = ( delete $args{restricted} or 0);
 
+        my $protocol_req = delete $args{protocol};
+        my $proto_req = delete $args{proto};
+        $protocol_req = $proto_req if !defined $protocol_req || !length $protocol_req;
+        if (defined $protocol_req && length $protocol_req) {
+            $protocol = lc($protocol_req);
+            confess "Error: protocol must be tcp or udp, got '$protocol_req'"
+            if $protocol !~ /^(tcp|udp)$/;
+        }
+
         confess "Error: Unknown args ".Dumper(\%args) if keys %args;
     }
     if ($id_port) {
         $self->_update_expose(@args);
     } else {
-       return $self->_add_expose($internal_port, $name, $restricted);
+       return $self->_add_expose($internal_port, $name, $restricted, $protocol);
     }
 }
 
@@ -3812,11 +3823,13 @@ Argument: number or name description of the port permission.
 =cut
 
 
-sub exposed_port($self, $search, $value=undef) {
+sub exposed_port($self, $search, $value=undef, $protocol=undef) {
     confess "Error: you must supply a port number or name of exposed port"
         if !defined $search || !length($search);
+    $protocol = lc($protocol) if defined $protocol;
 
     for my $port ($self->list_ports) {
+        next if $protocol && lc($port->{protocol} or 'tcp') ne $protocol;
         if ( defined $value ) {
             return $port if exists $port->{$search} && defined $port->{$search}
             && $port->{$search} eq $value;
@@ -3833,14 +3846,24 @@ sub exposed_port($self, $search, $value=undef) {
 
 sub _update_expose($self, %args) {
     my $id = delete $args{id_port};
+    $args{protocol} = delete $args{proto} if exists $args{proto};
+    if (exists $args{protocol}) {
+        if (defined $args{protocol} && length $args{protocol}) {
+            $args{protocol} = lc($args{protocol});
+            confess "Error: protocol must be tcp or udp, got '$args{protocol}'"
+            if $args{protocol} !~ /^(tcp|udp)$/;
+        } else {
+            delete $args{protocol};
+        }
+    }
     $args{internal_port} = delete $args{port}
         if exists $args{port} && !exists $args{internal_port};
 
     if ($self->is_active) {
-        my $sth=$$CONNECTOR->dbh->prepare("SELECT internal_port FROM domain_ports where id=?");
+        my $sth=$$CONNECTOR->dbh->prepare("SELECT internal_port,protocol FROM domain_ports where id=?");
         $sth->execute($id);
-        my ($internal_port) = $sth->fetchrow;
-        $self->_close_exposed_port($internal_port) if $self->is_active;
+        my ($internal_port, $protocol) = $sth->fetchrow;
+        $self->_close_exposed_port($internal_port, $protocol) if $self->is_active;
     }
     $args{id_vm} = $self->_vm->id if $args{public_port} && !$args{id_vm};
 
@@ -3855,10 +3878,10 @@ sub _update_expose($self, %args) {
 
     if ($self->is_active) {
         my $sth=$$CONNECTOR->dbh->prepare(
-            "SELECT internal_port,name,restricted FROM domain_ports where id=?");
+            "SELECT internal_port,name,restricted,protocol FROM domain_ports where id=?");
         $sth->execute($id);
-        my ($internal_port, $name, $restricted) = $sth->fetchrow;
-        $self->_open_exposed_port($internal_port, $name, $restricted);
+        my ($internal_port, $name, $restricted, $protocol) = $sth->fetchrow;
+        $self->_open_exposed_port($internal_port, $name, $restricted, undef, $protocol);
     }
 }
 
@@ -3871,7 +3894,7 @@ sub _exists_port_expose($self, $name) {
     return $id;
 }
 
-sub _add_expose($self, $internal_port, $name, $restricted) {
+sub _add_expose($self, $internal_port, $name, $restricted, $protocol='tcp') {
     confess "Error: duplicated expose name '$name'"
     if $self->_exists_port_expose($name);
 
@@ -3879,9 +3902,9 @@ sub _add_expose($self, $internal_port, $name, $restricted) {
         "INSERT INTO domain_ports (id_domain"
         ."  ,public_port, internal_port"
         ."  ,name, restricted"
-        ."  ,id_vm "
+        ."  ,id_vm, protocol "
         .")"
-        ." VALUES (?,?,?,?,?,?)"
+        ." VALUES (?,?,?,?,?,?,?)"
     );
 
 
@@ -3897,6 +3920,7 @@ sub _add_expose($self, $internal_port, $name, $restricted) {
                 , ($name or undef)
                 , $restricted
                 , $self->_vm->id
+                , $protocol
             );
             $sth->finish;
         };
@@ -3914,14 +3938,14 @@ sub _add_expose($self, $internal_port, $name, $restricted) {
     if ($self->is_active) {
         my $ip_info = $self->ip_info;
         if ( $ip_info && exists $ip_info->{addr} && $ip_info->{addr}) {
-            $self->_open_exposed_port($internal_port, $name, $restricted);
+            $self->_open_exposed_port($internal_port, $name, $restricted, undef, $protocol);
         }
     }
 
     return $public_port;
 }
 
-sub _set_public_port($self, $id_port, $internal_port, $name, $restricted) {
+sub _set_public_port($self, $id_port, $internal_port, $name, $restricted, $protocol='tcp') {
     my $public_port;
     eval {
         $public_port = undef;
@@ -3932,17 +3956,17 @@ sub _set_public_port($self, $id_port, $internal_port, $name, $restricted) {
         if ($id_port) {
             my $sth = $$CONNECTOR->dbh->prepare("UPDATE domain_ports set public_port=?"
                 ." , id_vm=?"
-                ." WHERE id_domain=? AND internal_port=?"
+                ." WHERE id=?"
             );
             eval {
-                $sth->execute($public_port, $self->_vm->id, $self->id, $internal_port);
+                $sth->execute($public_port, $self->_vm->id, $id_port);
             };
             die $@ if $@ && $@ !~ /uplicate entry/;
             return $public_port if !$@;
         } else {
             my $sth = $$CONNECTOR->dbh->prepare("INSERT INTO domain_ports "
-                ."(id_domain, public_port, internal_port, name, restricted, id_vm)"
-                ." VALUES(?,?,?,?,?,?) "
+                ."(id_domain, public_port, internal_port, name, restricted, id_vm, protocol)"
+                ." VALUES(?,?,?,?,?,?,?) "
             );
             eval {
                 $sth->execute( $self->id
@@ -3950,6 +3974,7 @@ sub _set_public_port($self, $id_port, $internal_port, $name, $restricted) {
                     ,( $name or undef )
                     ,$restricted
                     ,$self->_vm->id
+                    ,$protocol
                 );
             };
             die $@ if $@ && $@ !~ /uplicate entry/;
@@ -3989,12 +4014,13 @@ sub _used_port_displays($self, $port, $skip_id_port) {
     return 0;
 }
 
-sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=undef) {
+sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=undef, $protocol='tcp') {
     my $debug_ports = Ravada::setting(undef,'/backend/debug_ports');
+    $protocol = 'tcp' if !$protocol || $protocol !~ /^(tcp|udp)$/;
     my $sth = $$CONNECTOR->dbh->prepare("SELECT id,public_port FROM domain_ports"
-        ." WHERE id_domain=? AND internal_port=?"
+        ." WHERE id_domain=? AND internal_port=? AND protocol=?"
     );
-    $sth->execute($self->id, $internal_port);
+    $sth->execute($self->id, $internal_port, $protocol);
     my ($id_port, $public_port) = $sth->fetchrow();
 
     my $internal_ip;
@@ -4020,21 +4046,21 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
         $public_port = undef;
     }
 
-    $public_port = $self->_set_public_port($id_port, $internal_port, $name, $restricted)
+    $public_port = $self->_set_public_port($id_port, $internal_port, $name, $restricted, $protocol)
     if !$public_port;
 
     my $local_ip = $self->_vm->interface_ip($remote_ip);
     $sth = $$CONNECTOR->dbh->prepare("UPDATE domain_ports set internal_ip=?"
-            ." WHERE id_domain=? AND internal_port=?"
+            ." WHERE id_domain=? AND internal_port=? AND protocol=?"
     );
-    $sth->execute($internal_ip, $self->id, $internal_port);
+    $sth->execute($internal_ip, $self->id, $internal_port, $protocol);
 
     $self->_update_display_port_exposed($name, $local_ip, $public_port, $internal_port);
 
     if ( !$> && $public_port ) {
         $self->_delete_iptables_nat($public_port, $internal_ip
-            , $internal_port, $debug_ports);
-        $self->_delete_iptables_forward($internal_ip, $internal_port);
+            , $internal_port, $debug_ports, $protocol);
+        $self->_delete_iptables_forward($internal_ip, $internal_port, $protocol);
 
         warn $self->name."[ $internal_ip_info->{type} ] open $public_port ->"
         ." $internal_ip:$internal_port\n"
@@ -4043,7 +4069,7 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
         $self->_vm->iptables_unique(
             t => 'nat'
             ,A => 'PREROUTING'
-            ,p => 'tcp'
+            ,p => $protocol
             ,d => $local_ip
             ,dport => $public_port
             ,j => 'DNAT'
@@ -4055,7 +4081,7 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
 
             my @iptables_arg = ("0.0.0.0/0"
                         ,$internal_ip, 'nat', 'POSTROUTING', 'SNAT',
-                        ,{'protocol' => 'tcp'
+                        ,{'protocol' => $protocol
                             ,'d_port' => $internal_port
                             ,'to_source' => $bridge_ip
                         });
@@ -4067,7 +4093,7 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
             $self->_vm->iptables_unique(
                 t => 'nat'
                 ,A => 'POSTROUTING'
-                ,p => 'tcp'
+                ,p => $protocol
                 ,d => $internal_ip
                 ,dport => $internal_port
                 ,j => 'SNAT'
@@ -4076,13 +4102,13 @@ sub _open_exposed_port($self, $internal_port, $name, $restricted, $remote_ip=und
         }
 
         $self->_open_iptables_state();
-        $self->_open_exposed_port_client($internal_port, $restricted, $remote_ip);
+        $self->_open_exposed_port_client($internal_port, $restricted, $remote_ip, $protocol);
     }
 }
 
-sub _delete_iptables_forward($self,$internal_ip, $internal_port) {
+sub _delete_iptables_forward($self,$internal_ip, $internal_port, $protocol='tcp') {
     my ($out, $err) = $self->_vm->run_command("iptables-save");
-    my @open1 = (grep /-A FORWARD.* -d $internal_ip\/32 .*--dport $internal_port -j ACCEPT/, split/\n/,$out );
+    my @open1 = (grep /-A FORWARD.* -d $internal_ip\/32 .*-p $protocol .*--dport $internal_port -j ACCEPT/, split/\n/,$out );
     for my $line (@open1) {
         $line =~ s/^-A/-D/;
         my ($out,$err) = $self->_vm->run_command("iptables",split(/ /,$line),"-w");
@@ -4093,10 +4119,10 @@ sub _delete_iptables_forward($self,$internal_ip, $internal_port) {
 }
 
 sub _delete_iptables_nat($self, $public_port, $internal_ip, $internal_port
-                            , $debug_ports) {
+                            , $debug_ports, $protocol='tcp') {
     my ($out, $err) = $self->_vm->run_command("iptables-save","-t","nat");
     my @open1 = (grep /--dport $public_port/, split/\n/,$out );
-    my @open2 = (grep /--to-destination $internal_ip:$internal_port/, split/\n/,$out );
+    my @open2 = (grep /-p $protocol .*--to-destination \Q$internal_ip:$internal_port\E(?:\s|\z)/, split/\n/,$out );
     my %removed;
     for my $line ( @open1, @open2 ) {
         next if $removed{$line}++;
@@ -4136,7 +4162,7 @@ sub _update_display_port_exposed($self, $name, $local_ip, $public_port, $interna
             if ($internal_port) {
                 my $sth2 = $$CONNECTOR->dbh->prepare(
                     "UPDATE domain_ports set public_port=NULL "
-                    ." WHERE id_domain=? AND internal_port=?"
+                    ." WHERE id_domain=? AND internal_port=? AND protocol='tcp'"
                 );
                 $sth2->execute($self->id, $internal_port);
             }
@@ -4180,7 +4206,7 @@ sub _open_iptables_state($self) {
     );
 }
 
-sub _open_exposed_port_client($self, $internal_port, $restricted, $remote_ip=undef) {
+sub _open_exposed_port_client($self, $internal_port, $restricted, $remote_ip=undef, $protocol='tcp') {
 
     my $internal_ip = $self->ip;
     return if !$internal_ip;
@@ -4196,8 +4222,8 @@ sub _open_exposed_port_client($self, $internal_port, $restricted, $remote_ip=und
         $self->_vm->iptables_unique(
             I => 'FORWARD'
             ,d => $internal_ip
-            ,m => 'tcp'
-            ,p => 'tcp'
+            ,m => $protocol
+            ,p => $protocol
             ,dport => $internal_port
             ,j => 'DROP'
         );
@@ -4207,8 +4233,8 @@ sub _open_exposed_port_client($self, $internal_port, $restricted, $remote_ip=und
         I => 'FORWARD'
         ,s => $remote_ip
         ,d => $internal_ip
-        ,m => 'tcp'
-        ,p => 'tcp'
+        ,m => $protocol
+        ,p => $protocol
         ,dport => $internal_port
         ,j => 'ACCEPT'
     );
@@ -4237,24 +4263,27 @@ sub open_exposed_ports($self, $remote_ip=undef) {
     $self->display_info(Ravada::Utils::user_daemon);
     for my $expose ( @ports ) {
         $self->_open_exposed_port($expose->{internal_port}, $expose->{name}
-            ,$expose->{restricted}, $remote_ip);
+            ,$expose->{restricted}, $remote_ip, $expose->{protocol});
     }
     $self->_data('ports_exposed', 2);
 }
 
-sub _close_exposed_port($self,$internal_port_req=undef) {
-    my $query = "SELECT public_port,internal_port, internal_ip "
+sub _close_exposed_port($self,$internal_port_req=undef, $protocol_req=undef) {
+    my $query = "SELECT public_port,internal_port, internal_ip, protocol "
         ." FROM domain_ports"
         ." WHERE id_domain=? ";
-    $query .= " AND internal_port=?" if $internal_port_req;
+    my @args_query = ( $self->id );
+    if ($internal_port_req) {
+        $query .= " AND internal_port=?";
+        push @args_query, $internal_port_req;
+        if ($protocol_req) {
+            $query .= " AND protocol=?";
+            push @args_query, lc($protocol_req);
+        }
+    }
 
     my $sth = $$CONNECTOR->dbh->prepare($query);
-
-    if ($internal_port_req) {
-        $sth->execute($self->id, $internal_port_req);
-    } else {
-        $sth->execute($self->id);
-    }
+    $sth->execute(@args_query);
 
     my %port;
     while ( my $row = $sth->fetchrow_hashref() ) {
@@ -4277,21 +4306,25 @@ sub _close_exposed_port_client($self, $iptables, %port) {
     my %ip = map {
         my $ip = '0.0.0.0/0';
         $ip = $port{$_}->{internal_ip}."/32" if $port{$_}->{internal_ip};
-        $port{$_}->{internal_port} => $ip;
+        my $key = ( $port{$_}->{protocol} or 'tcp' )."/".$port{$_}->{internal_port};
+        $key => $ip;
     } keys %port;
 
     for my $line (@{$iptables->{'filter'}}) {
          my %args = @$line;
          next if $args{A} ne 'FORWARD';
+         next if !exists $args{dport};
+         my $proto = ( $args{p} or 'tcp' );
+         my $key = "$proto/$args{dport}";
          if (exists $args{j}
-             && exists $args{dport} && $ip{$args{dport}}
-             && exists $args{d} && $args{d} eq $ip{$args{dport}}
+            && $ip{$key}
+             && exists $args{d} && $args{d} eq $ip{$key}
          ) {
 
                 my @delete = (
                     D => 'FORWARD'
-                    , p => 'tcp', m => 'tcp'
-                    , d => $ip{$args{dport}}
+                    , p => $proto, m => $proto
+                    , d => $ip{$key}
                     , dport => $args{dport}
                     , j => $args{j}
                 );
@@ -4319,10 +4352,11 @@ sub _close_exposed_port_nat($self, $iptables, %port) {
                 delete $delete{p};
                 my $to_destination = delete $delete{'to-destination'};
 
+                my $proto = ( $args{p} or 'tcp');
                 my @delete = (
                     t => 'nat'
                     ,D => 'PREROUTING'
-                    ,m => 'tcp', p => 'tcp'
+                    ,m => $proto, p => $proto
                     ,dport => $args{dport}
                 );
                 push @delete, %delete;
@@ -4344,20 +4378,22 @@ If no port is passed all the exposed ports are removed.
 
 =cut
 
-sub remove_expose($self, $internal_port=undef) {
-    $self->_close_exposed_port($internal_port);
+sub remove_expose($self, $internal_port=undef, $protocol=undef) {
+    $self->_close_exposed_port($internal_port, $protocol);
     my $query = "DELETE FROM domain_ports WHERE id_domain=?";
     $query .= " AND internal_port=?" if defined $internal_port;
+    $query .= " AND protocol=?" if defined $internal_port && $protocol;
 
     my $sth = $$CONNECTOR->dbh->prepare($query);
     my @args = $self->id;
     push @args,($internal_port) if defined $internal_port;
+    push @args,(lc($protocol)) if defined $internal_port && $protocol;
     $sth->execute(@args);
 }
 
 =head2 list_ports
 
-List of exposed TCP ports
+List of exposed ports, TCP or UDP
 
 =cut
 
@@ -4370,7 +4406,7 @@ sub list_ports($self) {
     while (my $data = $sth->fetchrow_hashref) {
         lock_hash(%$data);
         push @list,($data);
-        $clone_port{$data->{internal_port}}++
+        $clone_port{ ($data->{protocol} or 'tcp')."/".$data->{internal_port} }++
         if $data->{internal_port};
     }
 
@@ -4378,7 +4414,7 @@ sub list_ports($self) {
         my $base = Ravada::Front::Domain->open($self->id_base);
         my @ports_base = $base->list_ports();
         for my $data (@ports_base) {
-            next if exists $clone_port{$data->{internal_port}};
+            next if exists $clone_port{ ($data->{protocol} or 'tcp')."/".$data->{internal_port} };
             if ($self->_vm) {
                 unlock_hash(%$data);
                 eval {
@@ -6655,7 +6691,7 @@ sub _add_hardware_display($orig, $self, $index, $data) {
         && defined $data->{port} && $data->{port} ne 'auto') {
 
         my $sth = $$CONNECTOR->dbh->prepare("SELECT *"
-        ." FROM domain_ports WHERE id_domain=? AND internal_port=?");
+        ." FROM domain_ports WHERE id_domain=? AND internal_port=? AND protocol='tcp'");
         $sth->execute($self->id, $data->{port});
         my ($exposed) = $sth->fetchrow;
 
@@ -6667,7 +6703,7 @@ sub _add_hardware_display($orig, $self, $index, $data) {
             , name => $data->{driver}
             , restricted => 1
         );
-        my $port = $self->exposed_port($data->{port});
+        my $port = $self->exposed_port($data->{port}, undef, 'tcp');
         $data->{port} = $public_port;
         $data->{id_domain_port} = $port->{id};
     }
@@ -6814,7 +6850,7 @@ sub _around_remove_hardware($orig, $self, $hardware, $index=undef, $options=unde
         }
         if ( !$display->{is_builtin} ) {
             my $port = $self->exposed_port($display->{driver});
-            $self->remove_expose($port->{internal_port}) if $port;
+            $self->remove_expose($port->{internal_port}, $port->{protocol}) if $port;
         }
         $self->_delete_db_display_by_driver($driver);
         if ($display->{is_builtin}) {
@@ -7722,11 +7758,17 @@ sub purge($self, $request=undef) {
     $self->_data( 'has_backups' => 0 );
 }
 
-sub _check_port($self, $port, $ip=$self->ip, $request=undef) {
-    my ($out, $err) = $self->_vm->run_command("nc","-z","-v","-w",1,$ip,$port);
+sub _check_port($self, $port, $ip=$self->ip, $request=undef, $protocol='tcp') {
+    my @cmd = ("nc", "-z", "-v", "-w", 1);
+    push @cmd, "-u" if $protocol eq 'udp';
+
+    my ($out, $err) = $self->_vm->run_command(@cmd, $ip, $port);
 
     return 1 if $err =~ /succeeded!/;
     return 0 if $err =~ /failed/;
+    
+    return 0 if $protocol eq 'udp' && $err !~ /\S/;
+
     warn $err;
     return 0;
 }
@@ -7771,21 +7813,23 @@ sub refresh_ports($self, $request=undef) {
     my $port_down = 0;
     my $msg = '';
     for my $port ($self->list_ports) {
-        my $is_port_active;
-        if ($is_active && $ip) {
-            $is_port_active = $self->_check_port($port->{internal_port}, $ip, $request);
-        } else {
-            $is_port_active = 0;
-        }
-        $port_down++ if !$is_port_active;
-        $sth_update->execute($is_port_active, $self->id, $port->{id});
-        $sth_update_display->execute($is_port_active, $port->{id})
-        if $port->{name};
+        my $protocol = lc($port->{protocol} || 'tcp');
 
-        $msg .= " , " if $msg;
-        my $is_port_active_txt = "up";
-        $is_port_active_txt = "down" if !$is_port_active;
-        $msg .= " $port->{internal_port}:$is_port_active_txt";
+        if ($protocol eq 'tcp' || $protocol eq 'udp') {
+            my $is_port_active = 0;
+            if ($is_active && $ip) {
+                $is_port_active = $self->_check_port($port->{internal_port}, $ip, $request, $protocol);
+            }
+            $port_down++ if !$is_port_active;
+            $sth_update->execute($is_port_active, $self->id, $port->{id});
+            $sth_update_display->execute($is_port_active, $port->{id})
+            if $port->{name};
+
+            $msg .= " , " if $msg;
+            my $is_port_active_txt = "up";
+            $is_port_active_txt = "down" if !$is_port_active;
+            $msg .= " $port->{internal_port}/$protocol:$is_port_active_txt";
+        }
 
         Ravada::Request->open_exposed_ports(
             uid => Ravada::Utils::user_daemon->id

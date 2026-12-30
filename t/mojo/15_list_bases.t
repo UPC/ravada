@@ -159,6 +159,8 @@ sub test_list_machines_user($vm_name) {
     my $base = _create_base($vm_name);
     $base->is_public(1);
 
+    test_list_domains_route($t, $USERNAME);
+
     $t->ua->get($URL_LOGOUT);
     my $user = create_user();
 
@@ -197,6 +199,8 @@ sub test_list_machines_user($vm_name) {
     $t->get_ok("/machine/view/".$clone->id.".html")
         ->status_is(200);
 
+    test_list_domains_route($t, $user);
+
     my $user2 = create_user();
 
     mojo_login($t, $user2->name,$$);
@@ -211,6 +215,41 @@ sub test_list_machines_user($vm_name) {
 
     $t->get_ok("/machine/clone/".$base->id.".html")
         ->status_is(403);
+
+}
+
+sub _get_id_network($name) {
+    my $sth = connector->dbh->prepare("SELECT id FROM networks WHERE name =?");
+    $sth->execute($name);
+    my ($id) = $sth->fetchrow;
+    confess "Network not nound '$name' " if !defined $id;
+    return $id;
+}
+
+sub test_list_domains_route($t, $user_name) {
+    my $user = $user_name;
+    if (!ref($user_name)) {
+        $user = Ravada::Auth::SQL->new(name => $user_name);
+        die "USER $user not found" if !$user_name;
+    }
+    my $id_network = _get_id_network('default');
+    $t->get_ok("/route/list_domains/".$id_network);#->status_is(200);
+    if ($user->is_admin) {
+        is($t->tx->res->code(),200);
+    } else {
+        is($t->tx->res->code(),403);
+        return;
+    }
+    my $body = $t->tx->res->body;
+
+    my $domains = decode_json($body);
+
+    my ($first) = $domains->[0];
+    ok($first) or return;
+    for my $key ( qw(screenshot config_no_hd)) {
+        ok(!exists $first->{$key},"Expecting no field $key");
+    }
+
 }
 
 sub _wait_domain($name) {
