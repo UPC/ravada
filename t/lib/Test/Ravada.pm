@@ -1614,12 +1614,18 @@ sub wait_request {
         $post = '' if !defined $post;
         if ( $done_all ) {
             for my $req (@$request) {
-                $req = Ravada::Request->open($req) if !ref($req);
-                next if !$req->id || $skip{$req->command};
-                if ($req->status ne 'done' && !$req->at_time) {
+                my $req2;
+                if (!ref($req) ) {
+                    $req2 = Ravada::Request->open($req);
+                } else {
+                    eval { $req2 = Ravada::Request->open($req->id); };
+                    die $@ if $@ && $@ !~ /I can't find id/;
+                }
+                next if !$req2 || !$req2->id || $skip{$req2->command};
+                if ($req2->status ne 'done' && !$req2->at_time) {
                     $done_all = 0;
                     if ( $debug && (time%5 == 0) ) {
-                        diag("Waiting for request ".$req->id." ".$req->command);
+                        diag("Waiting for request ".$req2->id." ".$req2->command);
                         sleep 1 if $background;
                     }
                     last;
