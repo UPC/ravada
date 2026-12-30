@@ -344,6 +344,12 @@ sub _get_controller_display {
     return Ravada::Front::Domain::_get_controller_display(@_);
 }
 
+=head1 NAME
+
+Ravada::Front::Domain::KVM - Frontend domain information for KVM
+
+=head1 METHODS
+
 =head2 get_driver
 
 Gets the value of a driver

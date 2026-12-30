@@ -2271,6 +2271,8 @@ Arguments
 
 =item id_domain [optional]
 
+=back
+
 =cut
 
 sub balance_vm($self, $uid, $base=undef, $id_domain=undef, $host_devices=1) {

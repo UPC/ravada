@@ -3036,7 +3036,8 @@ sub copy_file_storage($self, $file, $storage) {
     die "Error: '$file' too big to fit in $storage ".Ravada::Utils::number_to_size($vol_capacity)." > ".Ravada::Utils::number_to_size($pool_capacity)."\n"
     if $vol_capacity>$pool_capacity;
 
-=pod
+=begin comment
+
     my ($format_node) = $doc->findnodes("/volume/target/format");
     my $format;
     $format = $format_node->getAttribute('type');
@@ -3048,6 +3049,8 @@ sub copy_file_storage($self, $file, $storage) {
         copy($file,$dst_file);
         return $dst_file;
     }
+
+=end comment
 
 =cut
 

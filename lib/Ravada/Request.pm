@@ -1700,6 +1700,8 @@ Just a few hints:
 
 =item * Set default action for power off to shutdown, do not ask the user
 
+=back
+
 =cut
 
 

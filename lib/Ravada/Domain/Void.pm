@@ -471,6 +471,12 @@ sub remove_disk {
     return $self->_vol_remove(@_);
 }
 
+=head1 NAME
+
+Ravada::Domain::Void - Virtual machines on the Void backend
+
+=head1 METHODS
+
 =head2 add_volume
 
 Adds a new volume to the domain

@@ -1286,12 +1286,16 @@ sub can_start_machine($self, $domain) {
 
     return 1 if $self->id == $domain->id_owner;
 
-=pod
+=begin comment
+
     #TODO missing can_start_clones
     if ($domain->id_base && $self->can_start_clone()) {
         my $base = Ravada::Front::Domain->open($domain->id_base);
         return 1 if $base->id_owner == $self->id;
     }
+
+=end comment
+
 =cut
 
     return 1 if $self->_machine_shared($domain->id);
