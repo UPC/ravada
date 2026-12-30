@@ -3,7 +3,7 @@ package Ravada;
 use warnings;
 use strict;
 
-our $VERSION = '2.4.7';
+our $VERSION = '2.4.8';
 
 use utf8;
 
